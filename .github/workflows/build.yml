@@ -1,0 +1,94 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: Windows (VST3)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - name: Configure
+        run: cmake -S . -B build
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Tests
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: pluginval
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip -OutFile pluginval.zip
+          Expand-Archive pluginval.zip -DestinationPath pluginval
+          Get-ChildItem build -Recurse -Directory -Filter *.vst3 | Where-Object { $_.FullName -like '*Release\VST3*' } | ForEach-Object {
+            Write-Host "Validating $($_.FullName)"
+            & .\pluginval\pluginval.exe --strictness-level 10 --validate-in-process --output-dir pluginval-logs --validate $_.FullName
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+
+      - name: Collect plugins
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Get-ChildItem build -Recurse -Directory -Filter *.vst3 | Where-Object { $_.FullName -like '*Release\VST3*' } | ForEach-Object {
+            Copy-Item $_.FullName -Destination dist -Recurse
+          }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plugins-windows-vst3
+          path: dist
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pluginval-logs-windows
+          path: pluginval-logs
+          if-no-files-found: ignore
+
+  linux:
+    name: Linux (tests)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build xvfb libasound2-dev libjack-jackd2-dev \
+            libfreetype-dev libfontconfig1-dev libx11-dev libxcomposite-dev libxcursor-dev \
+            libxext-dev libxinerama-dev libxrandr-dev libxrender-dev libxi-dev libegl-dev \
+            libglu1-mesa-dev mesa-common-dev
+
+      - name: Configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build --parallel
+
+      - name: Tests
+        run: xvfb-run -a ctest --test-dir build --output-on-failure
+
+      - name: GUI snapshot
+        run: xvfb-run -a ./build/tests/plugin/BusCompTests --snapshot buscomp.png
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gui-snapshots
+          path: "*.png"

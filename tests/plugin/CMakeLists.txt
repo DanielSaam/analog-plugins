@@ -1,0 +1,24 @@
+# Processor-level integration tests. Links against the plugin's shared code target
+# (`BusComp`), which already contains the JUCE modules compiled with the plugin config.
+add_executable(BusCompTests BusCompTests.cpp)
+target_link_libraries(BusCompTests PRIVATE BusComp analog::dsp)
+# Same include paths and JUCE module config as the plugin, without compiling the modules twice.
+target_include_directories(BusCompTests PRIVATE $<TARGET_PROPERTY:BusComp,INCLUDE_DIRECTORIES>)
+target_compile_definitions(BusCompTests PRIVATE $<TARGET_PROPERTY:BusComp,COMPILE_DEFINITIONS>)
+add_test(NAME BusCompTests COMMAND BusCompTests)
+
+# Loads the built VST3 bundle like a DAW would.
+juce_add_console_app(HostCheck PRODUCT_NAME "HostCheck")
+target_sources(HostCheck PRIVATE HostCheck.cpp)
+target_compile_definitions(HostCheck PRIVATE
+    JUCE_PLUGINHOST_VST3=1
+    JUCE_WEB_BROWSER=0
+    JUCE_USE_CURL=0)
+target_link_libraries(HostCheck PRIVATE
+    juce::juce_audio_processors
+    juce::juce_gui_basics
+    juce::juce_recommended_config_flags)
+
+add_dependencies(HostCheck BusComp_VST3)
+add_test(NAME BusComp_HostCheck
+    COMMAND HostCheck "$<GENEX_EVAL:$<TARGET_PROPERTY:BusComp_VST3,JUCE_PLUGIN_ARTEFACT_FILE>>")

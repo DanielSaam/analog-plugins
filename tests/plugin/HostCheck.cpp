@@ -1,0 +1,93 @@
+// Minimal VST3 host smoke test: loads a built .vst3 the way a DAW does, processes
+// audio, saves state and opens the editor.  Usage: HostCheck path/to/Plugin.vst3
+
+#include <juce_audio_processors/juce_audio_processors.h>
+#include <juce_gui_basics/juce_gui_basics.h>
+
+#include <cmath>
+#include <cstdio>
+
+namespace
+{
+int fail (const char* what)
+{
+    std::printf ("[FAIL] %s\n", what);
+    return 1;
+}
+} // namespace
+
+int main (int argc, char** argv)
+{
+    if (argc != 2)
+        return fail ("usage: HostCheck <plugin.vst3>");
+
+    juce::ScopedJuceInitialiser_GUI juceInit;
+
+    juce::VST3PluginFormat format;
+    juce::OwnedArray<juce::PluginDescription> found;
+    format.findAllTypesForFile (found, argv[1]);
+
+    if (found.isEmpty())
+        return fail ("no plugin found in bundle");
+
+    const auto& desc = *found.getFirst();
+    std::printf ("found: %s by %s (%s), category %s\n", desc.name.toRawUTF8(), desc.manufacturerName.toRawUTF8(),
+                 desc.version.toRawUTF8(), desc.category.toRawUTF8());
+
+    constexpr double fs = 48000.0;
+    constexpr int blockSize = 512;
+
+    juce::String error;
+    auto instance = format.createInstanceFromDescription (desc, fs, blockSize, error);
+    if (instance == nullptr)
+        return fail (("could not instantiate: " + error).toRawUTF8());
+
+    instance->setPlayConfigDetails (2, 2, fs, blockSize);
+    instance->prepareToPlay (fs, blockSize);
+    std::printf ("parameters: %d, latency: %d samples\n", instance->getParameters().size(), instance->getLatencySamples());
+
+    juce::AudioBuffer<float> buffer (2, blockSize);
+    juce::MidiBuffer midi;
+    float peak = 0.0f;
+    bool finite = true;
+
+    for (int block = 0; block < 200; ++block)
+    {
+        for (int ch = 0; ch < 2; ++ch)
+            for (int i = 0; i < blockSize; ++i)
+                buffer.setSample (ch, i, 0.8f * std::sin (2.0f * juce::MathConstants<float>::pi * 220.0f
+                                                          * static_cast<float> (block * blockSize + i) / static_cast<float> (fs)));
+
+        instance->processBlock (buffer, midi);
+
+        for (int ch = 0; ch < 2; ++ch)
+            for (int i = 0; i < blockSize; ++i)
+                finite = finite && std::isfinite (buffer.getSample (ch, i));
+
+        peak = juce::jmax (peak, buffer.getMagnitude (0, blockSize));
+    }
+
+    if (! finite)
+        return fail ("non-finite output");
+    if (peak < 0.01f)
+        return fail ("output is silent");
+
+    juce::MemoryBlock state;
+    instance->getStateInformation (state);
+    if (state.getSize() == 0)
+        return fail ("empty state");
+    instance->setStateInformation (state.getData(), static_cast<int> (state.getSize()));
+
+    if (instance->hasEditor())
+    {
+        std::unique_ptr<juce::AudioProcessorEditor> editor (instance->createEditorAndMakeActive());
+        if (editor == nullptr)
+            return fail ("editor could not be created");
+        std::printf ("editor: %d x %d\n", editor->getWidth(), editor->getHeight());
+    }
+
+    instance->releaseResources();
+    std::printf ("[ ok ] host check passed (output peak %.3f, state %d bytes)\n", static_cast<double> (peak),
+                 static_cast<int> (state.getSize()));
+    return 0;
+}
