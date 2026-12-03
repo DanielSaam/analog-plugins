@@ -46,7 +46,7 @@ jobs:
                    -ArgumentList "--strictness-level 10 --validate-in-process --timeout-ms 600000 --validate `"$($plugin.FullName)`""
             Get-Content $log
             if ($p.ExitCode -ne 0) { Write-Error "pluginval failed for $($plugin.Name) (exit $($p.ExitCode))"; exit 1 }
-            if (-not (Select-String -Path $log -Pattern 'ALL TESTS PASSED' -Quiet)) { Write-Error "pluginval did not report ALL TESTS PASSED"; exit 1 }
+            if (-not (Select-String -Path $log -Pattern '^(SUCCESS|ALL TESTS PASSED)\s*$' -Quiet)) { Write-Error "pluginval did not report SUCCESS"; exit 1 }
           }
 
       - name: Collect plugins
