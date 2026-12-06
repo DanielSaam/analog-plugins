@@ -3,6 +3,7 @@
 // Optionally renders the editor:  FlowVocalStripTests --snapshot out.png
 
 #include "../../plugins/FlowVocalStrip/Source/Parameters.h"
+#include "../../plugins/FlowVocalStrip/Source/PluginEditor.h"
 #include "../../plugins/FlowVocalStrip/Source/PluginProcessor.h"
 #include "../../plugins/FlowVocalStrip/Source/Presets.h"
 
@@ -314,6 +315,62 @@ void runAllTests()
         mono.processBlock (audio, midi);
         check (allFinite (audio), "mono output must be finite");
     });
+
+    runTest ("GUI: every rendered asset the layout needs is embedded", []
+    {
+        // A missing image silently falls back to the plain vector look, so check them here.
+        FlowVocalStripProcessor p;
+        std::unique_ptr<juce::AudioProcessorEditor> editor (p.createEditorAndMakeActive());
+        auto* flowEditor = dynamic_cast<FlowVocalStripEditor*> (editor.get());
+        check (flowEditor != nullptr, "editor type");
+        flowEditor->setSize (FlowVocalStripEditor::baseWidth, FlowVocalStripEditor::baseHeight);
+        const auto layout = flowEditor->describeLayout();
+
+        const auto image = [] (const juce::String& name)
+        { return flow::gui::FlowLookAndFeel::loadImage (name.toRawUTF8()); };
+
+        for (const auto* name : { "panel_jpg", "paint_wear_png", "fader_cap_png" })
+            check (image (name).isValid(), juce::String ("missing asset ") + name);
+        int fontSize = 0;
+        check (BinaryData::getNamedResource ("DejaVuSansCondensedBold_ttf", fontSize) != nullptr, "missing panel typeface");
+
+        const auto panel = image ("panel_jpg");
+        check (panel.getWidth() == 2 * FlowVocalStripEditor::baseWidth && panel.getHeight() == 2 * FlowVocalStripEditor::baseHeight,
+               "panel must be rendered at 2x the base size");
+
+        for (const auto& knob : *layout["knobs"].getArray())
+        {
+            const auto style = knob["style"].toString();
+            const auto colour = image ("knob_" + style + "_jpg");
+            const auto alpha = image ("knob_" + style + "_alpha_png");
+            check (colour.isValid() && alpha.isValid(), "missing filmstrip for knob style " + style);
+            check (alpha.getWidth() == colour.getWidth() && alpha.getHeight() == colour.getWidth(),
+                   "filmstrip " + style + ": alpha must be one frame of the strip's width");
+            check (colour.getHeight() == colour.getWidth() * flow::gui::KnobGeometry::numFrames,
+                   "filmstrip " + style + " must have one square frame per step");
+        }
+
+        for (const auto& b : *layout["buttons"].getArray())
+            for (const auto* state : { "_on_png", "_off_png" })
+            {
+                const auto name = "button_" + b["rect"][2].toString() + "x" + b["rect"][3].toString() + state;
+                check (image (name).isValid(), "missing switch image " + name + " for " + b["id"].toString());
+            }
+    });
+
+    runTest ("GUI: paints at the smallest and largest size", []
+    {
+        FlowVocalStripProcessor p;
+        std::unique_ptr<juce::AudioProcessorEditor> editor (p.createEditorAndMakeActive());
+        for (const float scale : { 0.6f, 1.0f, 1.37f, 2.0f })
+        {
+            editor->setSize (juce::roundToInt (FlowVocalStripEditor::baseWidth * scale), juce::roundToInt (FlowVocalStripEditor::baseHeight * scale));
+            const auto snapshot = editor->createComponentSnapshot (editor->getLocalBounds(), true, 1.0f);
+            // The rendered panel must cover the editor: no unpainted corners.
+            check (snapshot.getPixelAt (2, 2).getAlpha() == 255 && snapshot.getPixelAt (snapshot.getWidth() - 3, snapshot.getHeight() - 3).getAlpha() == 255,
+                   "editor must be fully painted at scale " + juce::String (scale));
+        }
+    });
 }
 
 bool writeSnapshot (const juce::File& file)
@@ -370,6 +427,19 @@ int main (int argc, char** argv)
     {
         const juce::File file = juce::File::getCurrentWorkingDirectory().getChildFile (argv[2]);
         const bool ok = writeSnapshot (file);
+        std::printf ("%s %s\n", ok ? "wrote" : "FAILED to write", file.getFullPathName().toRawUTF8());
+        return ok ? 0 : 1;
+    }
+
+    if (argc == 3 && juce::String (argv[1]) == "--dump-layout")
+    {
+        // Layout for tools/gui-render/flow_assets.py, at the editor's base size.
+        FlowVocalStripProcessor p;
+        std::unique_ptr<juce::AudioProcessorEditor> editor (p.createEditorAndMakeActive());
+        auto* flowEditor = dynamic_cast<FlowVocalStripEditor*> (editor.get());
+        flowEditor->setSize (FlowVocalStripEditor::baseWidth, FlowVocalStripEditor::baseHeight);
+        const juce::File file = juce::File::getCurrentWorkingDirectory().getChildFile (argv[2]);
+        const bool ok = file.replaceWithText (juce::JSON::toString (flowEditor->describeLayout()));
         std::printf ("%s %s\n", ok ? "wrote" : "FAILED to write", file.getFullPathName().toRawUTF8());
         return ok ? 0 : 1;
     }

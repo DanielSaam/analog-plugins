@@ -2,7 +2,8 @@
 
 #include "PluginProcessor.h"
 
-#include <analog/gui/AnalogLookAndFeel.h>
+#include "FlowLookAndFeel.h"
+
 #include <analog/gui/LedMeter.h>
 #include <analog/gui/NeedleMeter.h>
 
@@ -15,6 +16,13 @@ public:
     void paint (juce::Graphics&) override;
     void paintOverChildren (juce::Graphics&) override;
     void resized() override;
+
+    /** The editor layout in base (unscaled) coordinates, for tools/gui-render/flow_assets.py,
+        which renders the panel to fit it. Call with the editor at its base size. */
+    juce::var describeLayout() const;
+
+    static constexpr int baseWidth = 1100;
+    static constexpr int baseHeight = 660;
 
 private:
     struct Knob
@@ -38,16 +46,26 @@ private:
 
     void timerCallback() override;
 
-    void addKnob (Knob&, const char* paramId, const juce::String& label, juce::Colour cap);
+    void addKnob (Knob&, const char* paramId, const juce::String& label, juce::Colour cap, const char* style);
     void addButton (Button&, const char* paramId, const juce::String& text, juce::Colour lamp);
     void placeKnob (Knob&, juce::Rectangle<int> cell);
     juce::Rectangle<int> scaled (int x, int y, int w, int h) const;
     int px (float v) const;
 
     void drawSection (juce::Graphics&, const Section&) const;
+    void paintVectorPanel (juce::Graphics&);
+    void drawLegends (juce::Graphics&, float scale) const;
+    void drawKnobScale (juce::Graphics&, const Knob&, float scale) const;
+    void rebuildLegendLayer (float physicalScale);
+    std::vector<const Knob*> allKnobs() const;
 
     FlowVocalStripProcessor& processor;
-    analog::gui::AnalogLookAndFeel lookAndFeel;
+    flow::gui::FlowLookAndFeel lookAndFeel;
+
+    // Pre-rendered panel and the silkscreen print on top of it.
+    juce::Image background, paintWear, legendLayer;
+    float legendLayerScale = 0.0f;
+    bool legendLayerEqPost = false;
 
     juce::ComboBox presetBox;
 

@@ -11,6 +11,14 @@ juce_add_plugin(FlowVocalStrip
     NEEDS_MIDI_OUTPUT FALSE
     COPY_PLUGIN_AFTER_BUILD FALSE)
 
+# Pre-rendered GUI images (tools/gui-render/flow_assets.py) and the panel typeface.
+file(GLOB FLOW_ASSETS CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/Assets/*.png"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Assets/*.jpg"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Assets/*.ttf")
+juce_add_binary_data(FlowVocalStripAssets SOURCES ${FLOW_ASSETS})
+set_target_properties(FlowVocalStripAssets PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
 target_sources(FlowVocalStrip
     PRIVATE
         Source/PluginProcessor.cpp
@@ -28,6 +36,7 @@ target_link_libraries(FlowVocalStrip
         analog::dsp
         analog::gui
         analog::plugin
+        FlowVocalStripAssets
         juce::juce_audio_utils
         juce::juce_dsp
     PUBLIC
