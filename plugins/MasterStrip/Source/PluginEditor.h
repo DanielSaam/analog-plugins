@@ -53,7 +53,7 @@ private:
     void addKnob (Knob&, const char* paramId, const juce::String& label, const char* style);
     void addToggle (Button&, const char* paramId, const juce::String& text);
     void addModeButton (Button&, const char* id, const juce::String& text, int index);
-    void placeKnob (Knob&, juce::Rectangle<int> cell, int maxKnobWidth);
+    void placeKnob (Knob&, juce::Rectangle<int> cell, int maxKnobWidth, int legendGap = 0);
     juce::Rectangle<int> scaled (juce::Rectangle<int> base) const;
     int px (float v) const;
 
