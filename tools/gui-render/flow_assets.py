@@ -646,7 +646,8 @@ def render_panel(samples):
 
     # Header: maker's mark, model, and the line on the right.
     if THEME and THEME.get("brand") == "flow":
-        # The Flow maker's mark first, as on FlowVocalStrip, then the product name and its own mark.
+        # The Flow maker's mark on every plugin of the family, then the product name in the
+        # plugin's accent and the product's own mark ("logo").
         text("FLOW", (*to_world(24, 33), 0.001), 0.36, mat_paint, align="LEFT")
         wave_logo(to_world(128, 28), 0.95, 0.045, mat_paint_ice)
         title = text(THEME["title"], (*to_world(240, 33), 0.001), 0.15, mat_paint_ice, align="LEFT")
@@ -655,7 +656,7 @@ def render_panel(samples):
         if THEME.get("logo") == "reels":
             reels_logo(to_world(title_end + 30, 31), 0.07, mat_paint_ice)
         elif THEME.get("logo") == "needle":
-            needle_logo(to_world(title_end + 26, 33), 0.12, mat_paint_ice)
+            needle_logo(to_world(title_end + 26, 35), 0.12, mat_paint_ice)
         text(THEME["tagline"], (*to_world(BASE_W - 26, 33), 0.001), 0.105, mat_paint, align="RIGHT")
     elif THEME:
         title = text(THEME["title"], (*to_world(24, 33), 0.001), 0.36, mat_paint, align="LEFT")
