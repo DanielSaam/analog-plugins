@@ -3,8 +3,8 @@
 
 namespace
 {
-constexpr int baseWidth = VerbTankEditor::baseWidth;
-constexpr int baseHeight = VerbTankEditor::baseHeight;
+constexpr int baseWidth = WaterVerbEditor::baseWidth;
+constexpr int baseHeight = WaterVerbEditor::baseHeight;
 constexpr int titleHeight = 26;
 
 juce::var rectVar (juce::Rectangle<int> r) { return juce::Array<juce::var> { r.getX(), r.getY(), r.getWidth(), r.getHeight() }; }
@@ -54,14 +54,14 @@ constexpr auto green = "green_dark";
 } // namespace knobs
 } // namespace
 
-VerbTankEditor::VerbTankEditor (VerbTankProcessor& p)
+WaterVerbEditor::WaterVerbEditor (WaterVerbProcessor& p)
     : AudioProcessorEditor (&p),
       processor (p),
       lookAndFeel (theme::palette),
-      meter ([this] { return processor.getDriveVu(); }, [] { return VerbTankProcessor::vuReferenceDb; },
+      meter ([this] { return processor.getDriveVu(); }, [] { return WaterVerbProcessor::vuReferenceDb; },
              [this] { return processor.getDrivePeak(); })
 {
-    using namespace verbtank;
+    using namespace waterverb;
     setLookAndFeel (&lookAndFeel);
     background = analog::gui::console::ConsoleLookAndFeel::loadImage ("panel_jpg");
     paintWear = analog::gui::console::ConsoleLookAndFeel::loadImage ("paint_wear_png");
@@ -123,18 +123,18 @@ VerbTankEditor::VerbTankEditor (VerbTankProcessor& p)
     startTimerHz (10);
 }
 
-VerbTankEditor::~VerbTankEditor()
+WaterVerbEditor::~WaterVerbEditor()
 {
     setLookAndFeel (nullptr);
 }
 
 // Motion only moves the plate: the knob is greyed out for the spring.
-void VerbTankEditor::timerCallback()
+void WaterVerbEditor::timerCallback()
 {
     modulation.slider.setEnabled (! spring.button.getToggleState());
 }
 
-void VerbTankEditor::addKnob (Knob& knob, const char* paramId, const juce::String& label, const char* style)
+void WaterVerbEditor::addKnob (Knob& knob, const char* paramId, const juce::String& label, const char* style)
 {
     knob.slider.getProperties().set ("knobStyle", style);
     knob.slider.setComponentID (paramId);
@@ -149,7 +149,7 @@ void VerbTankEditor::addKnob (Knob& knob, const char* paramId, const juce::Strin
 }
 
 // The two type switches work as a radio pair on the "type" choice parameter.
-void VerbTankEditor::addTypeButton (Button& b, const char* id, const juce::String& text, int index)
+void WaterVerbEditor::addTypeButton (Button& b, const char* id, const juce::String& text, int index)
 {
     b.button.setButtonText (text);
     b.button.setClickingTogglesState (false);
@@ -160,7 +160,7 @@ void VerbTankEditor::addTypeButton (Button& b, const char* id, const juce::Strin
 
     if (typeAttachment == nullptr)
     {
-        auto* param = processor.getState().getParameter (verbtank::params::type);
+        auto* param = processor.getState().getParameter (waterverb::params::type);
         typeAttachment = std::make_unique<juce::ParameterAttachment> (*param, [this] (float value)
         {
             const bool isSpring = value > 0.5f;
@@ -170,18 +170,18 @@ void VerbTankEditor::addTypeButton (Button& b, const char* id, const juce::Strin
     }
 }
 
-int VerbTankEditor::px (float v) const
+int WaterVerbEditor::px (float v) const
 {
     return juce::roundToInt (v * static_cast<float> (getWidth()) / static_cast<float> (baseWidth));
 }
 
-juce::Rectangle<int> VerbTankEditor::scaled (juce::Rectangle<int> b) const
+juce::Rectangle<int> WaterVerbEditor::scaled (juce::Rectangle<int> b) const
 {
     return { px (static_cast<float> (b.getX())), px (static_cast<float> (b.getY())),
              px (static_cast<float> (b.getWidth())), px (static_cast<float> (b.getHeight())) };
 }
 
-void VerbTankEditor::placeKnob (Knob& knob, juce::Rectangle<int> cell, int maxKnobWidth, int legendGap)
+void WaterVerbEditor::placeKnob (Knob& knob, juce::Rectangle<int> cell, int maxKnobWidth, int legendGap)
 {
     knob.label.setBounds (cell.removeFromTop (px (14.0f)));
     cell.removeFromTop (px (static_cast<float> (legendGap)));
@@ -189,7 +189,7 @@ void VerbTankEditor::placeKnob (Knob& knob, juce::Rectangle<int> cell, int maxKn
     knob.slider.setBounds (cell.withSizeKeepingCentre (juce::jmin (cell.getWidth(), px (static_cast<float> (maxKnobWidth))), cell.getHeight()));
 }
 
-void VerbTankEditor::resized()
+void WaterVerbEditor::resized()
 {
     const auto bodyOf = [this] (juce::Rectangle<int> base) { return scaled (base.withTrimmedTop (titleHeight).reduced (8, 6)); };
     const auto titleButton = [this] (juce::Rectangle<int> base, int fromRight, int buttonWidth)
@@ -246,18 +246,18 @@ void VerbTankEditor::resized()
     legendLayerScale = 0.0f;
 }
 
-std::vector<const VerbTankEditor::Knob*> VerbTankEditor::allKnobs() const
+std::vector<const WaterVerbEditor::Knob*> WaterVerbEditor::allKnobs() const
 {
     return { &decay, &damping, &preDelay, &drive, &lowCut, &highCut, &modulation, &width, &duck, &mix, &output };
 }
 
-std::vector<const VerbTankEditor::Button*> VerbTankEditor::allButtons() const
+std::vector<const WaterVerbEditor::Button*> WaterVerbEditor::allButtons() const
 {
     return { &plate, &spring };
 }
 
 // Fallback when the rendered panel is not available.
-void VerbTankEditor::paintVectorPanel (juce::Graphics& g) const
+void WaterVerbEditor::paintVectorPanel (juce::Graphics& g) const
 {
     namespace c = analog::gui::colours;
     const float s = static_cast<float> (getWidth()) / baseWidth;
@@ -267,7 +267,7 @@ void VerbTankEditor::paintVectorPanel (juce::Graphics& g) const
 
     g.setColour (theme::palette.paint);
     g.setFont (juce::FontOptions (26.0f * s, juce::Font::bold));
-    g.drawText ("FLOW  VERB TANK", scaled ({ 24, 12, 400, 40 }).toFloat(), juce::Justification::centredLeft);
+    g.drawText ("FLOW  WATERVERB", scaled ({ 24, 12, 400, 40 }).toFloat(), juce::Justification::centredLeft);
 
     for (const auto& section : sections)
     {
@@ -281,7 +281,7 @@ void VerbTankEditor::paintVectorPanel (juce::Graphics& g) const
 
 // Painted scale around a knob: one tick per step for rotary switches, with the
 // step printed next to it; otherwise eleven ticks and the ends printed.
-void VerbTankEditor::drawKnobScale (juce::Graphics& g, const Knob& knob, float s) const
+void WaterVerbEditor::drawKnobScale (juce::Graphics& g, const Knob& knob, float s) const
 {
     using Geometry = analog::gui::console::KnobGeometry;
     auto& slider = knob.slider;
@@ -321,7 +321,7 @@ void VerbTankEditor::drawKnobScale (juce::Graphics& g, const Knob& knob, float s
 }
 
 // Everything printed on the panel: section titles and rules, knob legends and scales.
-void VerbTankEditor::drawLegends (juce::Graphics& g, float s) const
+void WaterVerbEditor::drawLegends (juce::Graphics& g, float s) const
 {
     const auto& palette = lookAndFeel.getPalette();
     const auto font = [s] (float size) { return juce::FontOptions (size * s, juce::Font::bold); };
@@ -354,7 +354,7 @@ void VerbTankEditor::drawLegends (juce::Graphics& g, float s) const
 
 // Renders the legends once per size, then lets the paint wear off where hands
 // have touched the panel (paint_wear.png, rendered with the panel).
-void VerbTankEditor::rebuildLegendLayer (float physicalScale)
+void WaterVerbEditor::rebuildLegendLayer (float physicalScale)
 {
     const int w = juce::roundToInt (static_cast<float> (getWidth()) * physicalScale);
     const int h = juce::roundToInt (static_cast<float> (getHeight()) * physicalScale);
@@ -382,7 +382,7 @@ void VerbTankEditor::rebuildLegendLayer (float physicalScale)
     legendLayerScale = physicalScale;
 }
 
-void VerbTankEditor::paint (juce::Graphics& g)
+void WaterVerbEditor::paint (juce::Graphics& g)
 {
     const auto bounds = getLocalBounds().toFloat();
     const float phys = g.getInternalContext().getPhysicalPixelScaleFactor();
@@ -403,7 +403,7 @@ void VerbTankEditor::paint (juce::Graphics& g)
     g.drawImage (legendLayer, bounds, juce::RectanglePlacement::stretchToFit, false);
 }
 
-juce::var VerbTankEditor::describeLayout() const
+juce::var WaterVerbEditor::describeLayout() const
 {
     using Geometry = analog::gui::console::KnobGeometry;
     auto* root = new juce::DynamicObject();
@@ -423,7 +423,7 @@ juce::var VerbTankEditor::describeLayout() const
     styles->setProperty (hero, heroStyle);
     t->setProperty ("knobStyles", styles);
     t->setProperty ("brand", "flow");
-    t->setProperty ("title", "VERB TANK");
+    t->setProperty ("title", "WATERVERB");
     t->setProperty ("tagline", "PLATE & SPRING REVERB   |   DRIVER   |   DUCKING");
     t->setProperty ("logo", "plate");
     root->setProperty ("theme", t);
