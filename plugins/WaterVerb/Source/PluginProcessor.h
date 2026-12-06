@@ -7,11 +7,11 @@
 
 #include <atomic>
 
-class VerbTankProcessor : public juce::AudioProcessor
+class WaterVerbProcessor : public juce::AudioProcessor
 {
 public:
-    VerbTankProcessor();
-    ~VerbTankProcessor() override = default;
+    WaterVerbProcessor();
+    ~WaterVerbProcessor() override = default;
 
     void prepareToPlay (double sampleRate, int samplesPerBlock) override;
     void releaseResources() override {}
@@ -70,5 +70,5 @@ private:
 
     std::atomic<float> driveVu { 0.0f }, drivePeak { 0.0f };
 
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (VerbTankProcessor)
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (WaterVerbProcessor)
 };

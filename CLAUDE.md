@@ -24,9 +24,9 @@
   Re-render: `EchoDeckTests --dump-layout /tmp/echo-layout.json`, then
   `blender -b -P tools/gui-render/flow_assets.py -- /tmp/echo-layout.json plugins/EchoDeck/Assets`
   (panel, brass hero knob, switches; other knob strips and the font come from plugins/FlowVocalStrip/Assets).
-- VerbTank (plate/spring reverb) uses the same look in its own colour (theme block in its editor, logo "plate").
-  Re-render: `VerbTankTests --dump-layout /tmp/verb-layout.json`, then
-  `blender -b -P tools/gui-render/flow_assets.py -- /tmp/verb-layout.json plugins/VerbTank/Assets`
+- WaterVerb (plate/spring reverb, header "WATERVERB") uses the same look in its own colour (theme block in its editor, logo "plate").
+  Re-render: `WaterVerbTests --dump-layout /tmp/water-layout.json`, then
+  `blender -b -P tools/gui-render/flow_assets.py -- /tmp/water-layout.json plugins/WaterVerb/Assets`
   (panel, hero knob "alu_verb", switches; the rest comes from plugins/FlowVocalStrip/Assets).
 - MasterStrip (mastering strip, wide 1500x600 rack panel) uses the same look in black/gold (theme block in its
   editor, logo "ceiling", hero knob "gold_master"). Re-render: `MasterStripTests --dump-layout /tmp/master-layout.json`, then

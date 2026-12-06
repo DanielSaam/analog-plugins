@@ -8,11 +8,11 @@
 /** The plate and spring reverb in the rendered console look (same design family
     as FlowVocalStrip, BusComp and EchoDeck, its own panel colour). The panel is a Blender
     render made from this editor's layout: see describeLayout() and tools/gui-render. */
-class VerbTankEditor : public juce::AudioProcessorEditor, private juce::Timer
+class WaterVerbEditor : public juce::AudioProcessorEditor, private juce::Timer
 {
 public:
-    explicit VerbTankEditor (VerbTankProcessor&);
-    ~VerbTankEditor() override;
+    explicit WaterVerbEditor (WaterVerbProcessor&);
+    ~WaterVerbEditor() override;
 
     void paint (juce::Graphics&) override;
     void resized() override;
@@ -60,7 +60,7 @@ private:
     std::vector<const Knob*> allKnobs() const;
     std::vector<const Button*> allButtons() const;
 
-    VerbTankProcessor& processor;
+    WaterVerbProcessor& processor;
     analog::gui::console::ConsoleLookAndFeel lookAndFeel;
 
     // Pre-rendered panel and the silkscreen print on top of it.
@@ -74,5 +74,5 @@ private:
 
     std::vector<Section> sections;
 
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (VerbTankEditor)
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (WaterVerbEditor)
 };

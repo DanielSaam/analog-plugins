@@ -9,7 +9,7 @@
 #include <analog/gui/VuMeter.h>
 
 /** The mastering strip in the rendered console look (same design family as
-    FlowVocalStrip, BusComp, EchoDeck and VerbTank, its own panel colour), as a wide
+    FlowVocalStrip, BusComp, EchoDeck and WaterVerb, its own panel colour), as a wide
     rack panel. The panel is a Blender render made from this editor's layout: see
     describeLayout() and tools/gui-render. */
 class MasterStripEditor : public juce::AudioProcessorEditor

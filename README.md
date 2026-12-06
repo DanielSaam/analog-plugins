@@ -13,7 +13,7 @@ blocks, one CI pipeline.
 | [FlowVocalStrip](plugins/FlowVocalStrip) | Console-style vocal channel for rap vocals: preamp, gate/expander, 4-band EQ, FET + opto compressors with parallel mix, de-esser, output fader, soft clipper | first version |
 | [BusComp](plugins/BusComp) | VCA-style stereo bus compressor with stepped attack/release, auto release, sidechain HPF, oversampled output drive and parallel mix | first version |
 | [EchoDeck](plugins/EchoDeck) | Tape echo for vocal throws: tempo sync, tape saturation, wow & flutter, tone, ducking, ping-pong, self-oscillating feedback | first version |
-| [VerbTank](plugins/VerbTank) | Plate and spring reverb for vocals: pre-delay, decay, damping, send EQ, driver saturation, motion, width, ducking | first version |
+| [WaterVerb](plugins/WaterVerb) | Plate and spring reverb for vocals: pre-delay, decay, damping, send EQ, driver saturation, motion, width, ducking | first version |
 | [MasterStrip](plugins/MasterStrip) | Mastering strip for the end of the chain: input and tape, passive-style program EQ (L/R, mid or side), glue compressor, width and mono bass, true-peak limiter with clipper, LUFS / true-peak / correlation metering | first version |
 
 ### FlowVocalStrip
@@ -79,9 +79,9 @@ crossfade. The whole chain runs at 4x oversampling (61 samples latency, reported
   **Mix** (dry stays at full level up to 50 %), **Output**; tape **VU** shows the record level (0 VU = -18 dBFS)
 - Mono, stereo and mono-in/stereo-out; no latency
 
-![VerbTank](docs/verbtank.png)
+![WaterVerb](docs/waterverb.png)
 
-### VerbTank
+### WaterVerb
 
 - **Plate** / **Spring**: the plate is a figure-of-eight tank (dense, smooth, decorrelated left/right);
   the spring is two dispersive spring lines (one per side) whose repeats arrive as chirps, the
@@ -138,7 +138,7 @@ Every push builds the plugins on GitHub Actions:
 
 1. Open the **Actions** tab, pick the latest green **Build** run.
 2. Download the artifact **plugins-windows-vst3** and unzip it.
-3. Copy the `.vst3` folders (e.g. `FlowVocalStrip.vst3`, `BusComp.vst3`, `EchoDeck.vst3`, `VerbTank.vst3`, `MasterStrip.vst3`) to `C:\Program Files\Common Files\VST3\`.
+3. Copy the `.vst3` folders (e.g. `FlowVocalStrip.vst3`, `BusComp.vst3`, `EchoDeck.vst3`, `WaterVerb.vst3`, `MasterStrip.vst3`) to `C:\Program Files\Common Files\VST3\`.
 4. Rescan plugins in your DAW:
    - **FL Studio**: Options → Manage plugins → Find installed plugins
    - **Ableton Live**: Settings → Plug-Ins → enable "Use VST3 Plug-In System Folders" → Rescan

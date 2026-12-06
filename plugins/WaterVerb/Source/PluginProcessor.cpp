@@ -4,13 +4,13 @@
 
 #include <analog/plugin/StateRestore.h>
 
-VerbTankProcessor::VerbTankProcessor()
+WaterVerbProcessor::WaterVerbProcessor()
     : AudioProcessor (BusesProperties()
                           .withInput ("Input", juce::AudioChannelSet::stereo(), true)
                           .withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
-      state (*this, nullptr, "VerbTank", verbtank::params::createLayout())
+      state (*this, nullptr, "WaterVerb", waterverb::params::createLayout())
 {
-    using namespace verbtank;
+    using namespace waterverb;
     typeParam = state.getRawParameterValue (params::type);
     preDelayParam = state.getRawParameterValue (params::preDelay);
     decayParam = state.getRawParameterValue (params::decay);
@@ -25,7 +25,7 @@ VerbTankProcessor::VerbTankProcessor()
     outputParam = state.getRawParameterValue (params::output);
 }
 
-bool VerbTankProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
+bool WaterVerbProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
 {
     const auto out = layouts.getMainOutputChannelSet();
     if (out != juce::AudioChannelSet::mono() && out != juce::AudioChannelSet::stereo())
@@ -36,7 +36,7 @@ bool VerbTankProcessor::isBusesLayoutSupported (const BusesLayout& layouts) cons
     return in == out || (in == juce::AudioChannelSet::mono() && out == juce::AudioChannelSet::stereo());
 }
 
-void VerbTankProcessor::prepareToPlay (double sampleRate, int)
+void WaterVerbProcessor::prepareToPlay (double sampleRate, int)
 {
     reverb.prepare (sampleRate);
     ducker.prepare (sampleRate);
@@ -48,7 +48,7 @@ void VerbTankProcessor::prepareToPlay (double sampleRate, int)
     reset();
 }
 
-void VerbTankProcessor::reset()
+void WaterVerbProcessor::reset()
 {
     updateSettings();
     reverb.reset();
@@ -60,7 +60,7 @@ void VerbTankProcessor::reset()
     drivePeak.store (0.0f);
 }
 
-void VerbTankProcessor::updateSettings()
+void WaterVerbProcessor::updateSettings()
 {
     analog::dsp::PlateReverbSettings s;
     s.spring = typeParam->load() > 0.5f ? 1.0f : 0.0f;
@@ -79,7 +79,7 @@ void VerbTankProcessor::updateSettings()
     outputSmoother.setTarget (analog::dsp::dbToGain (outputParam->load()));
 }
 
-void VerbTankProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
+void WaterVerbProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
 {
     juce::ScopedNoDenormals noDenormals;
 
@@ -133,18 +133,18 @@ void VerbTankProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
     driveVu.store (vu.getLevel(), std::memory_order_relaxed);
 }
 
-juce::AudioProcessorEditor* VerbTankProcessor::createEditor()
+juce::AudioProcessorEditor* WaterVerbProcessor::createEditor()
 {
-    return new VerbTankEditor (*this);
+    return new WaterVerbEditor (*this);
 }
 
-void VerbTankProcessor::getStateInformation (juce::MemoryBlock& destData)
+void WaterVerbProcessor::getStateInformation (juce::MemoryBlock& destData)
 {
     if (auto xml = state.copyState().createXml())
         copyXmlToBinary (*xml, destData);
 }
 
-void VerbTankProcessor::setStateInformation (const void* data, int sizeInBytes)
+void WaterVerbProcessor::setStateInformation (const void* data, int sizeInBytes)
 {
     if (auto xml = getXmlFromBinary (data, sizeInBytes))
         if (xml->hasTagName (state.state.getType()))
@@ -153,5 +153,5 @@ void VerbTankProcessor::setStateInformation (const void* data, int sizeInBytes)
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
 {
-    return new VerbTankProcessor();
+    return new WaterVerbProcessor();
 }

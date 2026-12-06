@@ -1,10 +1,10 @@
-// Integration tests for the VerbTank processor: renders audio offline through the
+// Integration tests for the WaterVerb processor: renders audio offline through the
 // real AudioProcessor (parameters, type switch, ducking, dry/wet) and measures the result.
-// Optionally renders the editor to a PNG:  VerbTankTests --snapshot out.png
+// Optionally renders the editor to a PNG:  WaterVerbTests --snapshot out.png
 
-#include "../../plugins/VerbTank/Source/Parameters.h"
-#include "../../plugins/VerbTank/Source/PluginEditor.h"
-#include "../../plugins/VerbTank/Source/PluginProcessor.h"
+#include "../../plugins/WaterVerb/Source/Parameters.h"
+#include "../../plugins/WaterVerb/Source/PluginEditor.h"
+#include "../../plugins/WaterVerb/Source/PluginProcessor.h"
 
 #include <analog/dsp/Math.h>
 
@@ -29,7 +29,7 @@ void check (bool ok, const juce::String& what)
     }
 }
 
-void setParam (VerbTankProcessor& p, const char* id, float plainValue)
+void setParam (WaterVerbProcessor& p, const char* id, float plainValue)
 {
     auto* param = p.getState().getParameter (id);
     param->setValueNotifyingHost (param->convertTo0to1 (plainValue));
@@ -45,7 +45,7 @@ juce::AudioBuffer<float> sineBuffer (int channels, int samples, double freq, flo
 }
 
 /** Runs the whole buffer through the processor in blocks of blockSize, in place. */
-void render (VerbTankProcessor& p, juce::AudioBuffer<float>& audio, int blockSize)
+void render (WaterVerbProcessor& p, juce::AudioBuffer<float>& audio, int blockSize)
 {
     juce::MidiBuffer midi;
     for (int start = 0; start < audio.getNumSamples(); start += blockSize)
@@ -90,9 +90,9 @@ bool allFinite (const juce::AudioBuffer<float>& b)
     return true;
 }
 
-std::unique_ptr<VerbTankProcessor> makeProcessor (int blockSize = 512)
+std::unique_ptr<WaterVerbProcessor> makeProcessor (int blockSize = 512)
 {
-    auto p = std::make_unique<VerbTankProcessor>();
+    auto p = std::make_unique<WaterVerbProcessor>();
     p->setPlayConfigDetails (2, 2, fs, blockSize);
     p->prepareToPlay (fs, blockSize);
     return p;
@@ -106,9 +106,9 @@ void runTest (const char* name, const std::function<void()>& body)
 }
 
 /** Neutral reverb: no pre-delay, send EQ and damping open, clean driver, wet only. */
-void makeNeutral (VerbTankProcessor& p)
+void makeNeutral (WaterVerbProcessor& p)
 {
-    using namespace verbtank;
+    using namespace waterverb;
     setParam (p, params::preDelay, 0.0f);
     setParam (p, params::lowCut, 20.0f);
     setParam (p, params::highCut, 20000.0f);
@@ -150,7 +150,7 @@ double rt60 (const juce::AudioBuffer<float>& b)
 
 void runAllTests()
 {
-    using namespace verbtank;
+    using namespace waterverb;
 
     runTest ("Decay sets the reverb time of plate and spring", []
     {
@@ -283,7 +283,7 @@ void runAllTests()
         setParam (*p, params::lowCut, 20.0f);
         auto audio = sineBuffer (2, 96000, 1000.0, 0.1259f * 1.4142f); // -18 dBFS RMS
         render (*p, audio, 512);
-        const float vu = analog::dsp::gainToDb (p->getDriveVu()) - VerbTankProcessor::vuReferenceDb;
+        const float vu = analog::dsp::gainToDb (p->getDriveVu()) - WaterVerbProcessor::vuReferenceDb;
         check (std::abs (vu) < 0.5f, "a -18 dBFS RMS sine reads 0 VU, got " + juce::String (vu, 2));
     });
 
@@ -309,20 +309,20 @@ void runAllTests()
     {
         for (const auto& in : { juce::AudioChannelSet::mono(), juce::AudioChannelSet::stereo() })
         {
-            VerbTankProcessor p;
-            VerbTankProcessor::BusesLayout layout;
+            WaterVerbProcessor p;
+            WaterVerbProcessor::BusesLayout layout;
             layout.inputBuses.add (in);
             layout.outputBuses.add (in == juce::AudioChannelSet::mono() ? juce::AudioChannelSet::stereo() : juce::AudioChannelSet::mono());
             const bool expectOk = in == juce::AudioChannelSet::mono();
             check (p.setBusesLayout (layout) == expectOk, "layout " + in.getDescription());
         }
 
-        VerbTankProcessor p;
-        VerbTankProcessor::BusesLayout monoToStereo;
+        WaterVerbProcessor p;
+        WaterVerbProcessor::BusesLayout monoToStereo;
         monoToStereo.inputBuses.add (juce::AudioChannelSet::mono());
         monoToStereo.outputBuses.add (juce::AudioChannelSet::stereo());
         p.setBusesLayout (monoToStereo);
-        setParam (p, verbtank::params::mix, 100.0f);
+        setParam (p, waterverb::params::mix, 100.0f);
         p.prepareToPlay (fs, 512);
         auto audio = sineBuffer (2, 48000, 440.0, 0.5f);
         audio.clear (1, 0, audio.getNumSamples()); // the host leaves the second channel empty
@@ -382,11 +382,11 @@ void runAllTests()
     runTest ("GUI: every rendered asset the layout needs is embedded", []
     {
         // A missing image silently falls back to the plain vector look, so check them here.
-        VerbTankProcessor p;
+        WaterVerbProcessor p;
         std::unique_ptr<juce::AudioProcessorEditor> editor (p.createEditorAndMakeActive());
-        auto* tankEditor = dynamic_cast<VerbTankEditor*> (editor.get());
+        auto* tankEditor = dynamic_cast<WaterVerbEditor*> (editor.get());
         check (tankEditor != nullptr, "editor type");
-        tankEditor->setSize (VerbTankEditor::baseWidth, VerbTankEditor::baseHeight);
+        tankEditor->setSize (WaterVerbEditor::baseWidth, WaterVerbEditor::baseHeight);
         const auto layout = tankEditor->describeLayout();
 
         const auto image = [] (const juce::String& name)
@@ -406,7 +406,7 @@ void runAllTests()
         check (BinaryData::getNamedResource ("DejaVuSansCondensedBold_ttf", fontSize) != nullptr, "missing panel typeface");
 
         const auto panel = image ("panel_jpg");
-        check (panel.getWidth() == 2 * VerbTankEditor::baseWidth && panel.getHeight() == 2 * VerbTankEditor::baseHeight,
+        check (panel.getWidth() == 2 * WaterVerbEditor::baseWidth && panel.getHeight() == 2 * WaterVerbEditor::baseHeight,
                "panel must be rendered at 2x the base size");
 
         for (const auto& knob : *layout["knobs"].getArray())
@@ -424,7 +424,7 @@ void runAllTests()
 
     runTest ("GUI: the type switches work as a radio pair", []
     {
-        VerbTankProcessor p;
+        WaterVerbProcessor p;
         std::unique_ptr<juce::AudioProcessorEditor> editor (p.createEditorAndMakeActive());
         auto* plateButton = dynamic_cast<juce::Button*> (editor->findChildWithID ("typePlate"));
         auto* springButton = dynamic_cast<juce::Button*> (editor->findChildWithID ("typeSpring"));
@@ -441,11 +441,11 @@ void runAllTests()
 
     runTest ("GUI: paints at the smallest and largest size", []
     {
-        VerbTankProcessor p;
+        WaterVerbProcessor p;
         std::unique_ptr<juce::AudioProcessorEditor> editor (p.createEditorAndMakeActive());
         for (const float scale : { 0.6f, 1.0f, 1.37f, 2.0f })
         {
-            editor->setSize (juce::roundToInt (VerbTankEditor::baseWidth * scale), juce::roundToInt (VerbTankEditor::baseHeight * scale));
+            editor->setSize (juce::roundToInt (WaterVerbEditor::baseWidth * scale), juce::roundToInt (WaterVerbEditor::baseHeight * scale));
             const auto snapshot = editor->createComponentSnapshot (editor->getLocalBounds(), true, 1.0f);
             check (snapshot.getPixelAt (2, 2).getAlpha() == 255 && snapshot.getPixelAt (snapshot.getWidth() - 3, snapshot.getHeight() - 3).getAlpha() == 255,
                    "editor must be fully painted at scale " + juce::String (scale));
@@ -455,7 +455,7 @@ void runAllTests()
 
 bool writeSnapshot (const juce::File& file)
 {
-    VerbTankProcessor p;
+    WaterVerbProcessor p;
     p.prepareToPlay (fs, 512);
 
     // Some level into the tank so the meter needle is not resting.
@@ -508,10 +508,10 @@ int main (int argc, char** argv)
     if (argc == 3 && juce::String (argv[1]) == "--dump-layout")
     {
         // Layout and panel theme for tools/gui-render/flow_assets.py, at the editor's base size.
-        VerbTankProcessor p;
+        WaterVerbProcessor p;
         std::unique_ptr<juce::AudioProcessorEditor> editor (p.createEditorAndMakeActive());
-        auto* tankEditor = dynamic_cast<VerbTankEditor*> (editor.get());
-        tankEditor->setSize (VerbTankEditor::baseWidth, VerbTankEditor::baseHeight);
+        auto* tankEditor = dynamic_cast<WaterVerbEditor*> (editor.get());
+        tankEditor->setSize (WaterVerbEditor::baseWidth, WaterVerbEditor::baseHeight);
         const juce::File file = juce::File::getCurrentWorkingDirectory().getChildFile (argv[2]);
         const bool ok = file.replaceWithText (juce::JSON::toString (tankEditor->describeLayout()));
         std::printf ("%s %s\n", ok ? "wrote" : "FAILED to write", file.getFullPathName().toRawUTF8());

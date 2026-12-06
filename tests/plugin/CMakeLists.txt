@@ -45,16 +45,16 @@ add_dependencies(HostCheck EchoDeck_VST3)
 add_test(NAME EchoDeck_HostCheck
     COMMAND HostCheck "$<GENEX_EVAL:$<TARGET_PROPERTY:EchoDeck_VST3,JUCE_PLUGIN_ARTEFACT_FILE>>")
 
-# VerbTank
-add_executable(VerbTankTests VerbTankTests.cpp)
-target_link_libraries(VerbTankTests PRIVATE VerbTank analog::dsp)
-target_include_directories(VerbTankTests PRIVATE $<TARGET_PROPERTY:VerbTank,INCLUDE_DIRECTORIES>)
-target_compile_definitions(VerbTankTests PRIVATE $<TARGET_PROPERTY:VerbTank,COMPILE_DEFINITIONS>)
-add_test(NAME VerbTankTests COMMAND VerbTankTests)
+# WaterVerb
+add_executable(WaterVerbTests WaterVerbTests.cpp)
+target_link_libraries(WaterVerbTests PRIVATE WaterVerb analog::dsp)
+target_include_directories(WaterVerbTests PRIVATE $<TARGET_PROPERTY:WaterVerb,INCLUDE_DIRECTORIES>)
+target_compile_definitions(WaterVerbTests PRIVATE $<TARGET_PROPERTY:WaterVerb,COMPILE_DEFINITIONS>)
+add_test(NAME WaterVerbTests COMMAND WaterVerbTests)
 
-add_dependencies(HostCheck VerbTank_VST3)
-add_test(NAME VerbTank_HostCheck
-    COMMAND HostCheck "$<GENEX_EVAL:$<TARGET_PROPERTY:VerbTank_VST3,JUCE_PLUGIN_ARTEFACT_FILE>>")
+add_dependencies(HostCheck WaterVerb_VST3)
+add_test(NAME WaterVerb_HostCheck
+    COMMAND HostCheck "$<GENEX_EVAL:$<TARGET_PROPERTY:WaterVerb_VST3,JUCE_PLUGIN_ARTEFACT_FILE>>")
 
 # MasterStrip
 add_executable(MasterStripTests MasterStripTests.cpp)
