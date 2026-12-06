@@ -1,6 +1,9 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(AnalogPlugins VERSION 0.1.0 LANGUAGES C CXX)
+# Flow Suite: every plugin in this repository ships as part of it.
+# The version is the suite's release version; the release workflow checks that a tag
+# vX.Y.Z matches it, so bump it here before tagging.
+project(FlowSuite VERSION 1.0.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -26,6 +29,15 @@ target_include_directories(analog_dsp INTERFACE shared/dsp/include)
 
 if(ANALOG_BUILD_PLUGINS)
     add_subdirectory(libs/JUCE EXCLUDE_FROM_ALL)
+
+    # Maker shown in the DAW (FL Studio and Ableton group plugins by it), inherited by
+    # every juce_add_plugin below. Safe to change: hosts recognise a VST3 plugin by its
+    # class ID, which JUCE derives only from PLUGIN_MANUFACTURER_CODE and PLUGIN_CODE.
+    # Those two must never change, or saved sessions no longer find the plugins.
+    set_directory_properties(PROPERTIES
+        JUCE_COMPANY_NAME "Flow"
+        JUCE_COMPANY_WEBSITE "https://github.com/DanielSaam/flow-suite"
+        JUCE_COMPANY_COPYRIGHT "Flow Suite, AGPLv3")
 
     # GUI building blocks (look and feel, meters): header-only, uses JUCE.
     add_library(analog_gui INTERFACE)

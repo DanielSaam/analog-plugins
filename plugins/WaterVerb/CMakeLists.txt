@@ -1,6 +1,7 @@
 juce_add_plugin(WaterVerb
-    COMPANY_NAME "Analog Plugins"
-    BUNDLE_ID "com.analogplugins.waterverb"
+    # COMPANY_NAME ("Flow") and VERSION come from the top-level CMakeLists.txt.
+    DESCRIPTION "Flow Suite plate and spring reverb"
+    BUNDLE_ID "com.analogplugins.waterverb"   # macOS only; kept as is
     PLUGIN_MANUFACTURER_CODE Anpl   # shared by all our plugins
     PLUGIN_CODE Wtvb                # unique per plugin, never change after release
     FORMATS VST3 Standalone

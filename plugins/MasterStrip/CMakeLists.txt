@@ -1,6 +1,7 @@
 juce_add_plugin(MasterStrip
-    COMPANY_NAME "Analog Plugins"
-    BUNDLE_ID "com.analogplugins.masterstrip"
+    # COMPANY_NAME ("Flow") and VERSION come from the top-level CMakeLists.txt.
+    DESCRIPTION "Flow Suite mastering strip"
+    BUNDLE_ID "com.analogplugins.masterstrip"   # macOS only; kept as is
     PLUGIN_MANUFACTURER_CODE Anpl   # shared by all our plugins
     PLUGIN_CODE Mstp                # unique per plugin, never change after release
     FORMATS VST3 Standalone

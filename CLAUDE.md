@@ -34,3 +34,8 @@
   (panel, hero knob, switches; the rest comes from plugins/FlowVocalStrip/Assets).
 - Every plugin carries the Flow maker's mark (FLOW + wave logo, theme `"brand": "flow"`) with its product name; `"logo"` is the product's own mark.
 - FlowVocalStrip presets are loudness-matched by a test; re-tune gains when changing DSP or presets.
+- All plugins ship together as "Flow Suite": maker name "Flow" and the suite version are set once in the top-level
+  CMakeLists.txt (`project(FlowSuite VERSION ...)`, `JUCE_COMPANY_NAME`). The VST3 class ID comes only from
+  PLUGIN_MANUFACTURER_CODE (`Anpl`, keep it) and PLUGIN_CODE; the HostCheck tests pin each plugin's ID.
+  New plugins: add them to the suite the same way and pin their ID in tests/plugin/CMakeLists.txt.
+- Releases: bump the project version, merge, push tag `vX.Y.Z`; CI attaches FlowSuite-X.Y.Z-Windows-VST3.zip.

@@ -7,7 +7,8 @@ target_include_directories(BusCompTests PRIVATE $<TARGET_PROPERTY:BusComp,INCLUD
 target_compile_definitions(BusCompTests PRIVATE $<TARGET_PROPERTY:BusComp,COMPILE_DEFINITIONS>)
 add_test(NAME BusCompTests COMMAND BusCompTests)
 
-# Loads the built VST3 bundle like a DAW would.
+# Loads the built VST3 bundle like a DAW would, and checks maker, suite version and the
+# plugin's ID. The ID (last argument) is what saved sessions use to find the plugin: never change it.
 juce_add_console_app(HostCheck PRODUCT_NAME "HostCheck")
 target_sources(HostCheck PRIVATE HostCheck.cpp)
 target_compile_definitions(HostCheck PRIVATE
@@ -21,7 +22,8 @@ target_link_libraries(HostCheck PRIVATE
 
 add_dependencies(HostCheck BusComp_VST3)
 add_test(NAME BusComp_HostCheck
-    COMMAND HostCheck "$<GENEX_EVAL:$<TARGET_PROPERTY:BusComp_VST3,JUCE_PLUGIN_ARTEFACT_FILE>>")
+    COMMAND HostCheck "$<GENEX_EVAL:$<TARGET_PROPERTY:BusComp_VST3,JUCE_PLUGIN_ARTEFACT_FILE>>"
+            Flow ${PROJECT_VERSION} 7d2b1c0e)
 
 # FlowVocalStrip
 add_executable(FlowVocalStripTests FlowVocalStripTests.cpp)
@@ -32,7 +34,8 @@ add_test(NAME FlowVocalStripTests COMMAND FlowVocalStripTests)
 
 add_dependencies(HostCheck FlowVocalStrip_VST3)
 add_test(NAME FlowVocalStrip_HostCheck
-    COMMAND HostCheck "$<GENEX_EVAL:$<TARGET_PROPERTY:FlowVocalStrip_VST3,JUCE_PLUGIN_ARTEFACT_FILE>>")
+    COMMAND HostCheck "$<GENEX_EVAL:$<TARGET_PROPERTY:FlowVocalStrip_VST3,JUCE_PLUGIN_ARTEFACT_FILE>>"
+            Flow ${PROJECT_VERSION} 813e220e)
 
 # EchoDeck
 add_executable(EchoDeckTests EchoDeckTests.cpp)
@@ -43,7 +46,8 @@ add_test(NAME EchoDeckTests COMMAND EchoDeckTests)
 
 add_dependencies(HostCheck EchoDeck_VST3)
 add_test(NAME EchoDeck_HostCheck
-    COMMAND HostCheck "$<GENEX_EVAL:$<TARGET_PROPERTY:EchoDeck_VST3,JUCE_PLUGIN_ARTEFACT_FILE>>")
+    COMMAND HostCheck "$<GENEX_EVAL:$<TARGET_PROPERTY:EchoDeck_VST3,JUCE_PLUGIN_ARTEFACT_FILE>>"
+            Flow ${PROJECT_VERSION} 802b1309)
 
 # WaterVerb
 add_executable(WaterVerbTests WaterVerbTests.cpp)
@@ -54,7 +58,8 @@ add_test(NAME WaterVerbTests COMMAND WaterVerbTests)
 
 add_dependencies(HostCheck WaterVerb_VST3)
 add_test(NAME WaterVerb_HostCheck
-    COMMAND HostCheck "$<GENEX_EVAL:$<TARGET_PROPERTY:WaterVerb_VST3,JUCE_PLUGIN_ARTEFACT_FILE>>")
+    COMMAND HostCheck "$<GENEX_EVAL:$<TARGET_PROPERTY:WaterVerb_VST3,JUCE_PLUGIN_ARTEFACT_FILE>>"
+            Flow ${PROJECT_VERSION} 923c2500)
 
 # MasterStrip
 add_executable(MasterStripTests MasterStripTests.cpp)
@@ -65,4 +70,5 @@ add_test(NAME MasterStripTests COMMAND MasterStripTests)
 
 add_dependencies(HostCheck MasterStrip_VST3)
 add_test(NAME MasterStrip_HostCheck
-    COMMAND HostCheck "$<GENEX_EVAL:$<TARGET_PROPERTY:MasterStrip_VST3,JUCE_PLUGIN_ARTEFACT_FILE>>")
+    COMMAND HostCheck "$<GENEX_EVAL:$<TARGET_PROPERTY:MasterStrip_VST3,JUCE_PLUGIN_ARTEFACT_FILE>>"
+            Flow ${PROJECT_VERSION} 883b230e)

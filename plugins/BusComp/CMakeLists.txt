@@ -1,6 +1,7 @@
 juce_add_plugin(BusComp
-    COMPANY_NAME "Analog Plugins"
-    BUNDLE_ID "com.analogplugins.buscomp"
+    # COMPANY_NAME ("Flow") and VERSION come from the top-level CMakeLists.txt.
+    DESCRIPTION "Flow Suite bus compressor"
+    BUNDLE_ID "com.analogplugins.buscomp"   # macOS only; kept as is
     PLUGIN_MANUFACTURER_CODE Anpl   # 4 chars, at least one upper-case; shared by all our plugins
     PLUGIN_CODE Bcmp                # 4 chars, exactly one upper-case; unique per plugin
     FORMATS VST3 Standalone

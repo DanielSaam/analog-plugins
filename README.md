@@ -1,20 +1,34 @@
-# Analog Plugins
+<p align="center"><img src="docs/flow-suite-logo.png" alt="Flow Suite" width="600"></p>
 
-Analog-style audio plugins (VST3) built with [JUCE](https://juce.com): console
-channel strips, compressors, EQs. One repository, shared DSP and GUI building
-blocks, one CI pipeline.
+<p align="center">
+  <a href="../../releases/latest"><b>Download for Windows (VST3)</b></a> ·
+  <a href="#plugins">Plugins</a> ·
+  <a href="#building-locally">Build</a> ·
+  <a href="#licence">Licence</a>
+</p>
 
-![FlowVocalStrip](docs/flowvocalstrip.png)
+# Flow Suite
+
+Analog-style audio plugins (VST3, Windows) for vocals, mix bus and mastering, built with
+[JUCE](https://juce.com). Rendered console panels with real metering, measured DSP, tested
+with pluginval at the highest strictness. In FL Studio and Ableton Live all plugins appear
+under the maker **Flow**.
+
+| | |
+| --- | --- |
+| [![FlowVocalStrip](docs/flowvocalstrip.png)](#flowvocalstrip) | [![BusComp](docs/buscomp.png)](#buscomp) |
+| [![EchoDeck](docs/echodeck.png)](#echodeck) | [![WaterVerb](docs/waterverb.png)](#waterverb) |
+| [![MasterStrip](docs/masterstrip.png)](#masterstrip) | |
 
 ## Plugins
 
-| Plugin | Description | Status |
+| Plugin | Description | Since |
 | --- | --- | --- |
-| [FlowVocalStrip](plugins/FlowVocalStrip) | Console-style vocal channel for rap vocals: preamp, gate/expander, 4-band EQ, FET + opto compressors with parallel mix, de-esser, output fader, soft clipper | first version |
-| [BusComp](plugins/BusComp) | VCA-style stereo bus compressor with stepped attack/release, auto release, sidechain HPF, oversampled output drive and parallel mix | first version |
-| [EchoDeck](plugins/EchoDeck) | Tape echo for vocal throws: tempo sync, tape saturation, wow & flutter, tone, ducking, ping-pong, self-oscillating feedback | first version |
-| [WaterVerb](plugins/WaterVerb) | Plate and spring reverb for vocals: pre-delay, decay, damping, send EQ, driver saturation, motion, width, ducking | first version |
-| [MasterStrip](plugins/MasterStrip) | Mastering strip for the end of the chain: input and tape, passive-style program EQ (L/R, mid or side), glue compressor, width and mono bass, true-peak limiter with clipper, LUFS / true-peak / correlation metering | first version |
+| [FlowVocalStrip](plugins/FlowVocalStrip) | Console-style vocal channel for rap vocals: preamp, gate/expander, 4-band EQ, FET + opto compressors with parallel mix, de-esser, output fader, soft clipper | 1.0 |
+| [BusComp](plugins/BusComp) | VCA-style stereo bus compressor with stepped attack/release, auto release, sidechain HPF, oversampled output drive and parallel mix | 1.0 |
+| [EchoDeck](plugins/EchoDeck) | Tape echo for vocal throws: tempo sync, tape saturation, wow & flutter, tone, ducking, ping-pong, self-oscillating feedback | 1.0 |
+| [WaterVerb](plugins/WaterVerb) | Plate and spring reverb for vocals: pre-delay, decay, damping, send EQ, driver saturation, motion, width, ducking | 1.0 |
+| [MasterStrip](plugins/MasterStrip) | Mastering strip for the end of the chain: input and tape, passive-style program EQ (L/R, mid or side), glue compressor, width and mono bass, true-peak limiter with clipper, LUFS / true-peak / correlation metering | 1.0 |
 
 ### FlowVocalStrip
 
@@ -132,23 +146,39 @@ illuminated **IN** switch (click-free). Tape and clipper run at 4x oversampling;
 - Typical targets: about −14 LUFS integrated and −1 dBTP for streaming; louder masters get turned down there
 - Mono and stereo
 
-## Getting the plugins (Windows)
+## Download and install (Windows)
 
-Every push builds the plugins on GitHub Actions:
-
-1. Open the **Actions** tab, pick the latest green **Build** run.
-2. Download the artifact **plugins-windows-vst3** and unzip it.
-3. Copy the `.vst3` folders (e.g. `FlowVocalStrip.vst3`, `BusComp.vst3`, `EchoDeck.vst3`, `WaterVerb.vst3`, `MasterStrip.vst3`) to `C:\Program Files\Common Files\VST3\`.
-4. Rescan plugins in your DAW:
+1. Open the [latest release](../../releases/latest) and download `FlowSuite-<version>-Windows-VST3.zip`.
+2. Unzip it and copy the `.vst3` folders from `FlowSuite\VST3` to `C:\Program Files\Common Files\VST3\`.
+3. Rescan plugins in your DAW:
    - **FL Studio**: Options → Manage plugins → Find installed plugins
    - **Ableton Live**: Settings → Plug-Ins → enable "Use VST3 Plug-In System Folders" → Rescan
+4. The plugins are listed under **Flow**.
+
+Updating: replace the `.vst3` folders and rescan. Sessions keep working: each plugin keeps
+its ID and parameters from release to release.
+
+Development builds: every push builds the plugins on GitHub Actions. Open the **Actions** tab,
+pick the latest green **Build** run and download the artifact **plugins-windows-vst3**.
+
+## Releases
+
+The suite has one version number, `project(FlowSuite VERSION x.y.z)` in
+[CMakeLists.txt](CMakeLists.txt). To release, bump it, merge, then push a matching tag:
+
+```bash
+git tag v1.0.0 && git push origin v1.0.0
+```
+
+CI builds and validates everything and publishes a GitHub release with
+`FlowSuite-x.y.z-Windows-VST3.zip` (all plugins, install notes, licence).
 
 ## Building locally
 
 ```bash
-git clone --recursive https://github.com/DanielSaam/analog-plugins
-cmake -S analog-plugins -B analog-plugins/build
-cmake --build analog-plugins/build --config Release
+git clone --recursive https://github.com/DanielSaam/flow-suite
+cmake -S flow-suite -B flow-suite/build
+cmake --build flow-suite/build --config Release
 ```
 
 Windows needs Visual Studio 2022 or newer with the "Desktop development with C++"
@@ -172,16 +202,19 @@ shared/plugin/    JUCE plugin helpers (state restore that keeps every parameter 
 plugins/          one folder per plugin.
 tests/            DSP unit tests (measured: frequency response, GR curves, THD).
 tests/plugin/     processor integration tests and a VST3 host smoke test.
-tools/gui-render/ Blender scripts for rendered GUIs: design samples and the FlowVocalStrip
-                  assets (flow_assets.py, see the header of the script).
+tools/gui-render/ Blender scripts for rendered GUIs: design samples and the plugin
+                  assets (flow_assets.py, see the header of the script), README logo.
 libs/JUCE         JUCE as a git submodule (pinned release tag).
 ```
 
 ## Licence
 
-The FlowVocalStrip GUI embeds the DejaVu Sans Condensed Bold font (Bitstream Vera licence,
-see [plugins/FlowVocalStrip/Assets/DejaVu-LICENSE.txt](plugins/FlowVocalStrip/Assets/DejaVu-LICENSE.txt)).
+Flow Suite is free software under the **GNU Affero General Public License v3** (AGPLv3), see
+[LICENSE.md](LICENSE.md). JUCE is used under its AGPLv3 option, so anyone who passes the
+plugins on (for free or paid) must pass on the complete source code under the same licence,
+for example by linking to this repository. Selling closed-source builds would need a
+commercial JUCE licence instead.
 
-AGPLv3, see [LICENSE.md](LICENSE.md). JUCE is used under its AGPLv3 option. Selling
-closed-source builds of these plugins requires a commercial JUCE licence instead.
+The GUI embeds the DejaVu Sans Condensed Bold font (Bitstream Vera licence,
+see [plugins/FlowVocalStrip/Assets/DejaVu-LICENSE.txt](plugins/FlowVocalStrip/Assets/DejaVu-LICENSE.txt)).
 VST is a trademark of Steinberg Media Technologies GmbH.
