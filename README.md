@@ -13,6 +13,7 @@ blocks, one CI pipeline.
 | [FlowVocalStrip](plugins/FlowVocalStrip) | Console-style vocal channel for rap vocals: preamp, gate/expander, 4-band EQ, FET + opto compressors with parallel mix, de-esser, output fader, soft clipper | first version |
 | [BusComp](plugins/BusComp) | VCA-style stereo bus compressor with stepped attack/release, auto release, sidechain HPF, oversampled output drive and parallel mix | first version |
 | [EchoDeck](plugins/EchoDeck) | Tape echo for vocal throws: tempo sync, tape saturation, wow & flutter, tone, ducking, ping-pong, self-oscillating feedback | first version |
+| [VerbTank](plugins/VerbTank) | Plate and spring reverb for vocals: pre-delay, decay, damping, send EQ, driver saturation, motion, width, ducking | first version |
 
 ### FlowVocalStrip
 
@@ -77,13 +78,33 @@ crossfade. The whole chain runs at 4x oversampling (61 samples latency, reported
   **Mix** (dry stays at full level up to 50 %), **Output**; tape **VU** shows the record level (0 VU = -18 dBFS)
 - Mono, stereo and mono-in/stereo-out; no latency
 
+![VerbTank](docs/verbtank.png)
+
+### VerbTank
+
+- **Plate** / **Spring**: the plate is a figure-of-eight tank (dense, smooth, decorrelated left/right);
+  the spring is two dispersive spring lines (one per side) whose repeats arrive as chirps, the
+  "boing" of a spring tank, with the band of a real spring (about 110 Hz…4.3 kHz). Switching crossfades
+  and lets the old tail ring out
+- **Decay** 0.3…10 s, measured as RT60 (plate broadband, spring at 1 kHz); **Damping** 1…20 kHz:
+  highs die away faster in the tank, like a damped plate
+- **Pre-Delay** 0…250 ms: keeps the words clear before the reverb blooms
+- **Send EQ**: **Low Cut** 20 Hz…1 kHz and **High Cut** 1…20 kHz in front of the tank (keeps mud and sibilance
+  out of the tail)
+- **Drive**: the plate's driver amplifier, clean when quiet, rounds off when pushed (anti-aliased);
+  the **VU** shows the level into the tank (0 VU = -18 dBFS)
+- **Motion** (slow modulation of the plate tank, against metallic ringing), **Width** (mono…full stereo)
+- **Duck**: the reverb drops by up to 24 dB while the vocal is loud and blooms in the gaps
+- **Mix** (dry stays at full level up to 50 %; 100 % for use on a send), **Output**
+- Mono, stereo and mono-in/stereo-out; no latency
+
 ## Getting the plugins (Windows)
 
 Every push builds the plugins on GitHub Actions:
 
 1. Open the **Actions** tab, pick the latest green **Build** run.
 2. Download the artifact **plugins-windows-vst3** and unzip it.
-3. Copy the `.vst3` folders (e.g. `FlowVocalStrip.vst3`, `BusComp.vst3`, `EchoDeck.vst3`) to `C:\Program Files\Common Files\VST3\`.
+3. Copy the `.vst3` folders (e.g. `FlowVocalStrip.vst3`, `BusComp.vst3`, `EchoDeck.vst3`, `VerbTank.vst3`) to `C:\Program Files\Common Files\VST3\`.
 4. Rescan plugins in your DAW:
    - **FL Studio**: Options → Manage plugins → Find installed plugins
    - **Ableton Live**: Settings → Plug-Ins → enable "Use VST3 Plug-In System Folders" → Rescan

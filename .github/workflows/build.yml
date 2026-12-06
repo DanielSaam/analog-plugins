@@ -99,6 +99,7 @@ jobs:
           xvfb-run -a ./build/tests/plugin/BusCompTests --snapshot buscomp.png
           xvfb-run -a ./build/tests/plugin/FlowVocalStripTests --snapshot flowvocalstrip.png
           xvfb-run -a ./build/tests/plugin/EchoDeckTests --snapshot echodeck.png
+          xvfb-run -a ./build/tests/plugin/VerbTankTests --snapshot verbtank.png
 
       - uses: actions/upload-artifact@v6
         with:
