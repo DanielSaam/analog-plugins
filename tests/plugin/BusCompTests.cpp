@@ -3,6 +3,7 @@
 // Optionally renders the editor to a PNG:  BusCompTests --snapshot out.png
 
 #include "../../plugins/BusComp/Source/Parameters.h"
+#include "../../plugins/BusComp/Source/PluginEditor.h"
 #include "../../plugins/BusComp/Source/PluginProcessor.h"
 
 #include <analog/dsp/Math.h>
@@ -248,6 +249,54 @@ void runAllTests()
             }
         }
     });
+
+    runTest ("GUI: every rendered asset the layout needs is embedded", []
+    {
+        // A missing image silently falls back to the plain vector look, so check them here.
+        BusCompProcessor p;
+        std::unique_ptr<juce::AudioProcessorEditor> editor (p.createEditorAndMakeActive());
+        auto* busEditor = dynamic_cast<BusCompEditor*> (editor.get());
+        check (busEditor != nullptr, "editor type");
+        busEditor->setSize (BusCompEditor::baseWidth, BusCompEditor::baseHeight);
+        const auto layout = busEditor->describeLayout();
+
+        const auto image = [] (const juce::String& name)
+        { return analog::gui::console::ConsoleLookAndFeel::loadImage (name.toRawUTF8()); };
+
+        for (const auto* name : { "panel_jpg", "paint_wear_png" })
+            check (image (name).isValid(), juce::String ("missing asset ") + name);
+        int fontSize = 0;
+        check (BinaryData::getNamedResource ("DejaVuSansCondensedBold_ttf", fontSize) != nullptr, "missing panel typeface");
+
+        const auto panel = image ("panel_jpg");
+        check (panel.getWidth() == 2 * BusCompEditor::baseWidth && panel.getHeight() == 2 * BusCompEditor::baseHeight,
+               "panel must be rendered at 2x the base size");
+
+        for (const auto& knob : *layout["knobs"].getArray())
+        {
+            const auto style = knob["style"].toString();
+            const auto colour = image ("knob_" + style + "_jpg");
+            const auto alpha = image ("knob_" + style + "_alpha_png");
+            check (colour.isValid() && alpha.isValid(), "missing filmstrip for knob style " + style);
+            check (alpha.getWidth() == colour.getWidth() && alpha.getHeight() == colour.getWidth(),
+                   "filmstrip " + style + ": alpha must be one frame of the strip's width");
+            check (colour.getHeight() == colour.getWidth() * analog::gui::console::KnobGeometry::numFrames,
+                   "filmstrip " + style + " must have one square frame per step");
+        }
+    });
+
+    runTest ("GUI: paints at the smallest and largest size", []
+    {
+        BusCompProcessor p;
+        std::unique_ptr<juce::AudioProcessorEditor> editor (p.createEditorAndMakeActive());
+        for (const float scale : { 0.6f, 1.0f, 1.37f, 2.0f })
+        {
+            editor->setSize (juce::roundToInt (BusCompEditor::baseWidth * scale), juce::roundToInt (BusCompEditor::baseHeight * scale));
+            const auto snapshot = editor->createComponentSnapshot (editor->getLocalBounds(), true, 1.0f);
+            check (snapshot.getPixelAt (2, 2).getAlpha() == 255 && snapshot.getPixelAt (snapshot.getWidth() - 3, snapshot.getHeight() - 3).getAlpha() == 255,
+                   "editor must be fully painted at scale " + juce::String (scale));
+        }
+    });
 }
 
 bool writeSnapshot (const juce::File& file)
@@ -301,6 +350,19 @@ int main (int argc, char** argv)
     {
         const juce::File file = juce::File::getCurrentWorkingDirectory().getChildFile (argv[2]);
         const bool ok = writeSnapshot (file);
+        std::printf ("%s %s\n", ok ? "wrote" : "FAILED to write", file.getFullPathName().toRawUTF8());
+        return ok ? 0 : 1;
+    }
+
+    if (argc == 3 && juce::String (argv[1]) == "--dump-layout")
+    {
+        // Layout and panel theme for tools/gui-render/flow_assets.py, at the editor's base size.
+        BusCompProcessor p;
+        std::unique_ptr<juce::AudioProcessorEditor> editor (p.createEditorAndMakeActive());
+        auto* busEditor = dynamic_cast<BusCompEditor*> (editor.get());
+        busEditor->setSize (BusCompEditor::baseWidth, BusCompEditor::baseHeight);
+        const juce::File file = juce::File::getCurrentWorkingDirectory().getChildFile (argv[2]);
+        const bool ok = file.replaceWithText (juce::JSON::toString (busEditor->describeLayout()));
         std::printf ("%s %s\n", ok ? "wrote" : "FAILED to write", file.getFullPathName().toRawUTF8());
         return ok ? 0 : 1;
     }

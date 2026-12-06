@@ -16,4 +16,8 @@
   styles or switch sizes, re-render: `FlowVocalStripTests --dump-layout /tmp/flow-layout.json`, then
   `blender -b -P tools/gui-render/flow_assets.py -- /tmp/flow-layout.json plugins/FlowVocalStrip/Assets`
   (Ubuntu: `apt install blender`; knobs take ~30 min). A test fails if an image the layout needs is missing.
+- BusComp uses the same rendered look (graphite/amber): `analog/gui/ConsoleLookAndFeel.h`, panel theme
+  in its editor's `describeLayout()`. Re-render: `BusCompTests --dump-layout /tmp/bus-layout.json`, then
+  `blender -b -P tools/gui-render/flow_assets.py -- /tmp/bus-layout.json plugins/BusComp/Assets`
+  (panel + its amber hero knob; the other knob strips and the font come from plugins/FlowVocalStrip/Assets).
 - FlowVocalStrip presets are loudness-matched by a test; re-tune gains when changing DSP or presets.
