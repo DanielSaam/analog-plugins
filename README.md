@@ -4,13 +4,35 @@ Analog-style audio plugins (VST3) built with [JUCE](https://juce.com): console
 channel strips, compressors, EQs. One repository, shared DSP and GUI building
 blocks, one CI pipeline.
 
-![BusComp](docs/buscomp.png)
+![FlowVocalStrip](docs/flowvocalstrip.png)
 
 ## Plugins
 
 | Plugin | Description | Status |
 | --- | --- | --- |
+| [FlowVocalStrip](plugins/FlowVocalStrip) | Console-style vocal channel for rap vocals: preamp, 4-band EQ, FET + opto compressors, de-esser, output fader | first version |
 | [BusComp](plugins/BusComp) | VCA-style stereo bus compressor with stepped attack/release, auto release, sidechain HPF, oversampled output drive and parallel mix | first version |
+
+### FlowVocalStrip
+
+Signal flow: **Preamp → EQ → FET → Opto → De-Esser → Output** (EQ can be moved after the
+dynamics with **POST**). Every section has an illuminated **IN** button with a click-free
+crossfade. The whole chain runs at 4x oversampling (61 samples latency, reported to the host).
+
+- **Preamp**: gain ±20 dB, phase, HPF (off / 40…200 Hz), drive with three characters:
+  *Clean*, *Iron* (transformer: odd harmonics, more in the low end), *Tube* (mostly 2nd harmonic)
+- **EQ**: low shelf, two parametric mids with Q, high shelf (±15 dB), console colour coding
+- **FET compressor**: fixed threshold driven by Input, attack 20 µs…800 µs, release 50 ms…1.1 s,
+  ratio 4 / 8 / 12 / 20 and **Smash** (all-buttons mode: over-compression and extra bite)
+- **Opto leveler**: Peak Reduction and Gain; two-stage, program-dependent release with memory
+- **De-esser**: dynamic high shelf (only the band above the frequency is turned down),
+  threshold, **LISTEN** solos the detected band
+- **Output** fader with LED meter
+- Factory presets: *Rap Lead - Aggressive*, *Rap Lead - Smooth*, *Ad-libs*, *Doubles*, *Hook*,
+  loudness-matched so switching compares sound, not level. They are starting points, set by
+  measurement rather than by ear: adjust to your voice and mic.
+
+![BusComp](docs/buscomp.png)
 
 ### BusComp
 
@@ -27,7 +49,7 @@ Every push builds the plugins on GitHub Actions:
 
 1. Open the **Actions** tab, pick the latest green **Build** run.
 2. Download the artifact **plugins-windows-vst3** and unzip it.
-3. Copy `BusComp.vst3` to `C:\Program Files\Common Files\VST3\`.
+3. Copy the `.vst3` folders (e.g. `FlowVocalStrip.vst3`, `BusComp.vst3`) to `C:\Program Files\Common Files\VST3\`.
 4. Rescan plugins in your DAW:
    - **FL Studio**: Options → Manage plugins → Find installed plugins
    - **Ableton Live**: Settings → Plug-Ins → enable "Use VST3 Plug-In System Folders" → Rescan
@@ -50,9 +72,11 @@ Run the tests with `ctest --test-dir build -C Release --output-on-failure`
 ## Layout
 
 ```
-shared/dsp/   plain C++ DSP blocks (no JUCE): TPT/ZDF state variable filter,
-              compressor core, saturation. Unit-tested in tests/.
-shared/gui/   JUCE look and feel (console knobs) and the needle GR meter.
+shared/dsp/   plain C++ DSP blocks (no JUCE): TPT/ZDF state variable filter, console EQ,
+              compressor core, FET and opto compressors, de-esser, preamp, saturation.
+              Unit-tested in tests/.
+shared/gui/   JUCE look and feel (console knobs, lit buttons, fader, tape strip),
+              needle and LED meters.
 plugins/      one folder per plugin.
 tests/        DSP unit tests (measured: frequency response, GR curves, THD).
 tests/plugin/ processor integration tests and a VST3 host smoke test.

@@ -11,4 +11,5 @@
 - No real product or brand names (consoles, hardware units) in plugin names, UI or docs.
 - Build and test (Linux):
   `cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build build && xvfb-run -a ctest --test-dir build --output-on-failure`
-- GUI snapshot: `xvfb-run -a ./build/tests/plugin/BusCompTests --snapshot docs/buscomp.png`
+- GUI snapshots: `xvfb-run -a ./build/tests/plugin/<Plugin>Tests --snapshot docs/<plugin>.png`
+- FlowVocalStrip presets are loudness-matched by a test; re-tune gains when changing DSP or presets.

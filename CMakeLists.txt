@@ -33,6 +33,7 @@ if(ANALOG_BUILD_PLUGINS)
     target_include_directories(analog_gui INTERFACE shared/gui/include)
 
     add_subdirectory(plugins/BusComp)
+    add_subdirectory(plugins/FlowVocalStrip)
 endif()
 
 if(ANALOG_BUILD_TESTS)

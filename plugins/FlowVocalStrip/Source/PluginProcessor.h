@@ -1,0 +1,107 @@
+#pragma once
+
+#include <analog/dsp/ConsoleEq.h>
+#include <analog/dsp/DeEsser.h>
+#include <analog/dsp/FetCompressor.h>
+#include <analog/dsp/Math.h>
+#include <analog/dsp/OptoCompressor.h>
+#include <analog/dsp/Preamp.h>
+
+#include <juce_audio_processors/juce_audio_processors.h>
+#include <juce_dsp/juce_dsp.h>
+
+#include <atomic>
+
+/** Console-style vocal channel: Preamp -> EQ -> FET -> Opto -> De-esser -> Output.
+    The EQ can be moved after the dynamics. The whole chain runs at 4x oversampling. */
+class FlowVocalStripProcessor : public juce::AudioProcessor
+{
+public:
+    FlowVocalStripProcessor();
+    ~FlowVocalStripProcessor() override = default;
+
+    void prepareToPlay (double sampleRate, int samplesPerBlock) override;
+    void releaseResources() override {}
+    bool isBusesLayoutSupported (const BusesLayout& layouts) const override;
+    void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
+
+    juce::AudioProcessorEditor* createEditor() override;
+    bool hasEditor() const override { return true; }
+
+    const juce::String getName() const override { return JucePlugin_Name; }
+    bool acceptsMidi() const override { return false; }
+    bool producesMidi() const override { return false; }
+    bool isMidiEffect() const override { return false; }
+    double getTailLengthSeconds() const override { return 0.0; }
+
+    int getNumPrograms() override;
+    int getCurrentProgram() override { return currentProgram; }
+    void setCurrentProgram (int index) override;
+    const juce::String getProgramName (int index) override;
+    void changeProgramName (int, const juce::String&) override {}
+
+    void getStateInformation (juce::MemoryBlock& destData) override;
+    void setStateInformation (const void* data, int sizeInBytes) override;
+
+    juce::AudioProcessorValueTreeState& getState() noexcept { return state; }
+
+    /** Applies a factory preset (call on the message thread). */
+    void loadPreset (int index);
+
+    struct Meters
+    {
+        std::atomic<float> inputPeak { 0.0f }, outputPeak { 0.0f };
+        std::atomic<float> fetGr { 0.0f }, optoGr { 0.0f }, deEssGr { 0.0f };
+    };
+
+    const Meters& getMeters() const noexcept { return meters; }
+
+private:
+    void updateSettings();
+    void processFrame (float* frame, int numChannels) noexcept;
+    void processEq (float* frame, int numChannels) noexcept;
+
+    juce::AudioProcessorValueTreeState state;
+    int currentProgram = 0;
+
+    struct
+    {
+        std::atomic<float>* preOn; std::atomic<float>* preGain; std::atomic<float>* prePhase;
+        std::atomic<float>* preHpf; std::atomic<float>* preCharacter; std::atomic<float>* preDrive;
+        std::atomic<float>* eqOn; std::atomic<float>* eqPost;
+        std::atomic<float>* lfGain; std::atomic<float>* lfFreq;
+        std::atomic<float>* lmfGain; std::atomic<float>* lmfFreq; std::atomic<float>* lmfQ;
+        std::atomic<float>* hmfGain; std::atomic<float>* hmfFreq; std::atomic<float>* hmfQ;
+        std::atomic<float>* hfGain; std::atomic<float>* hfFreq;
+        std::atomic<float>* fetOn; std::atomic<float>* fetInput; std::atomic<float>* fetOutput;
+        std::atomic<float>* fetAttack; std::atomic<float>* fetRelease; std::atomic<float>* fetRatio;
+        std::atomic<float>* optoOn; std::atomic<float>* optoPeak; std::atomic<float>* optoGain;
+        std::atomic<float>* deOn; std::atomic<float>* deFreq; std::atomic<float>* deThreshold; std::atomic<float>* deListen;
+        std::atomic<float>* outGain;
+    } p {};
+
+    analog::dsp::Preamp preamp;
+    analog::dsp::ConsoleEq eq;
+    analog::dsp::FetCompressor fet;
+    analog::dsp::OptoCompressor opto;
+    analog::dsp::DeEsser deEsser;
+
+    // Module in/out crossfades (click-free bypass) and output gain.
+    analog::dsp::Smoother preMix, eqMix, fetMix, optoMix, deMix, outputGain;
+
+    // Moving the EQ before/after the dynamics: raised-cosine fade out, switch at
+    // silence (and clear the EQ state), fade back in.
+    float eqMovePosition = 1.0f, eqMoveStep = 0.0f;
+    int eqMoveDirection = 0;
+    bool eqPostActive = false;
+
+    static constexpr int oversamplingFactorLog2 = 2;
+    std::unique_ptr<juce::dsp::Oversampling<float>> oversampling;
+    int maxBlockSize = 0;
+
+    // Per-block meter peaks (written by the audio thread).
+    float blockFetGr = 0.0f, blockOptoGr = 0.0f, blockDeGr = 0.0f;
+    Meters meters;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (FlowVocalStripProcessor)
+};

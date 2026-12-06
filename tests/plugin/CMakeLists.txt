@@ -22,3 +22,14 @@ target_link_libraries(HostCheck PRIVATE
 add_dependencies(HostCheck BusComp_VST3)
 add_test(NAME BusComp_HostCheck
     COMMAND HostCheck "$<GENEX_EVAL:$<TARGET_PROPERTY:BusComp_VST3,JUCE_PLUGIN_ARTEFACT_FILE>>")
+
+# FlowVocalStrip
+add_executable(FlowVocalStripTests FlowVocalStripTests.cpp)
+target_link_libraries(FlowVocalStripTests PRIVATE FlowVocalStrip analog::dsp)
+target_include_directories(FlowVocalStripTests PRIVATE $<TARGET_PROPERTY:FlowVocalStrip,INCLUDE_DIRECTORIES>)
+target_compile_definitions(FlowVocalStripTests PRIVATE $<TARGET_PROPERTY:FlowVocalStrip,COMPILE_DEFINITIONS>)
+add_test(NAME FlowVocalStripTests COMMAND FlowVocalStripTests)
+
+add_dependencies(HostCheck FlowVocalStrip_VST3)
+add_test(NAME FlowVocalStrip_HostCheck
+    COMMAND HostCheck "$<GENEX_EVAL:$<TARGET_PROPERTY:FlowVocalStrip_VST3,JUCE_PLUGIN_ARTEFACT_FILE>>")

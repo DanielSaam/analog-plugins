@@ -33,6 +33,11 @@ struct CompressorSettings
     float attackMs = 3.0f;
     float releaseMs = 300.0f;
     bool autoRelease = false;
+
+    /** Extra negative slope above threshold (0 = normal). Values > 0 make the output
+        level fall as the input rises further, like an over-compressing FET compressor
+        in "all buttons in" mode. */
+    float overCompression = 0.0f;
 };
 
 class Compressor
@@ -61,6 +66,7 @@ public:
         settings = newSettings;
         settings.ratio = std::max (1.0f, settings.ratio);
         settings.kneeDb = std::max (0.0f, settings.kneeDb);
+        settings.overCompression = std::max (0.0f, settings.overCompression);
         updateCoefficients();
     }
 
@@ -70,7 +76,7 @@ public:
     static float computeOutputLevelDb (float inputDb, const CompressorSettings& s) noexcept
     {
         const float overshoot = inputDb - s.thresholdDb;
-        const float slope = 1.0f / s.ratio - 1.0f;
+        const float slope = 1.0f / s.ratio - 1.0f - s.overCompression;
 
         if (2.0f * overshoot < -s.kneeDb)
             return inputDb;
@@ -81,7 +87,7 @@ public:
             return inputDb + slope * x * x / (2.0f * s.kneeDb);
         }
 
-        return s.thresholdDb + overshoot / s.ratio;
+        return s.thresholdDb + (1.0f + slope) * overshoot;
     }
 
     /** Takes the (linear, non-negative) sidechain level of one sample and returns

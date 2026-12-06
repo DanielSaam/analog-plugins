@@ -17,8 +17,8 @@ class NeedleMeter : public juce::Component, private juce::Timer
 {
 public:
     /** source returns the current gain reduction in dB (>= 0). Called on the message thread. */
-    explicit NeedleMeter (std::function<float()> source, float maxDb = 20.0f)
-        : getValue (std::move (source)), rangeDb (maxDb)
+    explicit NeedleMeter (std::function<float()> source, float maxDb = 20.0f, juce::String caption = "GAIN REDUCTION dB")
+        : getValue (std::move (source)), rangeDb (maxDb), label (std::move (caption))
     {
         startTimerHz (60);
     }
@@ -61,7 +61,7 @@ public:
 
         g.setColour (juce::Colour (0xff1c1c1c).withAlpha (0.8f));
         g.setFont (juce::FontOptions (11.0f, juce::Font::bold));
-        g.drawText ("GAIN REDUCTION dB", face.removeFromBottom (face.getHeight() * 0.3f), juce::Justification::centred);
+        g.drawText (label, face.removeFromBottom (face.getHeight() * 0.3f), juce::Justification::centred);
 
         // Needle, clipped to the face.
         g.saveState();
@@ -100,6 +100,7 @@ private:
 
     std::function<float()> getValue;
     float rangeDb;
+    juce::String label;
     float displayedDb = 0.0f;
 };
 
