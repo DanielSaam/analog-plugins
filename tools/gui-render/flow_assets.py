@@ -640,7 +640,13 @@ def render_panel(samples):
             screw(to_world(cx, yy), 0.028, mat_steel, mat_slot, 35 + yy % 60, z=plate_top + 0.02)
 
     # Header: maker's mark, model, and the line on the right.
-    if THEME:
+    if THEME and THEME.get("logo") == "flow":
+        # The Flow maker's mark on every plugin of the family, the model in the plugin's accent.
+        text("FLOW", (*to_world(24, 33), 0.001), 0.36, mat_paint, align="LEFT")
+        wave_logo(to_world(128, 28), 0.95, 0.045, mat_paint_ice)
+        text(THEME["model"], (*to_world(240, 33), 0.001), 0.15, mat_paint_ice, align="LEFT")
+        text(THEME["tagline"], (*to_world(BASE_W - 26, 33), 0.001), 0.105, mat_paint, align="RIGHT")
+    elif THEME:
         title = text(THEME["title"], (*to_world(24, 33), 0.001), 0.36, mat_paint, align="LEFT")
         bpy.context.view_layer.update()
         title_end = 24 + title.dimensions.x / PX

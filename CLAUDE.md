@@ -20,4 +20,5 @@
   in its editor's `describeLayout()`. Re-render: `BusCompTests --dump-layout /tmp/bus-layout.json`, then
   `blender -b -P tools/gui-render/flow_assets.py -- /tmp/bus-layout.json plugins/BusComp/Assets`
   (panel + its amber hero knob; the other knob strips and the font come from plugins/FlowVocalStrip/Assets).
+- Every plugin carries the Flow maker's mark (FLOW + wave logo, theme `"logo": "flow"`) with its model name.
 - FlowVocalStrip presets are loudness-matched by a test; re-tune gains when changing DSP or presets.

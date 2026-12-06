@@ -171,8 +171,11 @@ void BusCompEditor::paintVectorPanel (juce::Graphics& g) const
     g.fillAll();
 
     g.setColour (theme::palette.paint);
-    g.setFont (juce::FontOptions (26.0f * s, juce::Font::bold));
-    g.drawText ("BUS COMP", scaled ({ 24, 12, 300, 40 }).toFloat(), juce::Justification::centredLeft);
+    g.setFont (juce::FontOptions (28.0f * s, juce::Font::bold));
+    g.drawText ("FLOW", scaled ({ 24, 12, 120, 40 }).toFloat(), juce::Justification::centredLeft);
+    g.setColour (theme::palette.accent);
+    g.setFont (juce::FontOptions (13.0f * s, juce::Font::bold));
+    g.drawText ("BUS COMP", scaled ({ 190, 12, 200, 40 }).toFloat(), juce::Justification::centredLeft);
 
     for (const auto& section : sections)
     {
@@ -321,10 +324,9 @@ juce::var BusCompEditor::describeLayout() const
     auto* styles = new juce::DynamicObject();
     styles->setProperty (theme::hero, heroStyle);
     t->setProperty ("knobStyles", styles);
-    t->setProperty ("title", "BUS COMP");
-    t->setProperty ("model", "VCA");
-    t->setProperty ("tagline", "STEREO BUS COMPRESSOR");
-    t->setProperty ("logo", "needle");
+    t->setProperty ("logo", "flow"); // the Flow maker's mark, as on every plugin of the family
+    t->setProperty ("model", "BUS COMP");
+    t->setProperty ("tagline", "VCA STEREO BUS COMPRESSOR");
     root->setProperty ("theme", t);
 
     juce::Array<juce::var> sectionList;
