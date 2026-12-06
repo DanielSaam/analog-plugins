@@ -12,4 +12,8 @@
 - Build and test (Linux):
   `cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build build && xvfb-run -a ctest --test-dir build --output-on-failure`
 - GUI snapshots: `xvfb-run -a ./build/tests/plugin/<Plugin>Tests --snapshot docs/<plugin>.png`
+- FlowVocalStrip GUI images are rendered from the editor layout. After changing the layout, knob
+  styles or switch sizes, re-render: `FlowVocalStripTests --dump-layout /tmp/flow-layout.json`, then
+  `blender -b -P tools/gui-render/flow_assets.py -- /tmp/flow-layout.json plugins/FlowVocalStrip/Assets`
+  (Ubuntu: `apt install blender`; knobs take ~30 min). A test fails if an image the layout needs is missing.
 - FlowVocalStrip presets are loudness-matched by a test; re-tune gains when changing DSP or presets.

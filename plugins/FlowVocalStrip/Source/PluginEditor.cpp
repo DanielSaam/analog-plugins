@@ -3,9 +3,13 @@
 
 namespace
 {
-constexpr int baseWidth = 1100;
-constexpr int baseHeight = 660;
+constexpr int baseWidth = FlowVocalStripEditor::baseWidth;
+constexpr int baseHeight = FlowVocalStripEditor::baseHeight;
 namespace c = analog::gui::colours;
+namespace fc = flow::gui::colours;
+namespace knobs = flow::gui::knobs;
+
+juce::var rectVar (juce::Rectangle<int> r) { return juce::Array<juce::var> { r.getX(), r.getY(), r.getWidth(), r.getHeight() }; }
 
 // Layout in base (unscaled) coordinates.
 const juce::Rectangle<int> preampArea { 14, 70, 484, 168 };
@@ -27,6 +31,13 @@ FlowVocalStripEditor::FlowVocalStripEditor (FlowVocalStripProcessor& proc)
 {
     using namespace flow::params;
     setLookAndFeel (&lookAndFeel);
+    background = flow::gui::FlowLookAndFeel::loadImage ("panel_jpg");
+    paintWear = flow::gui::FlowLookAndFeel::loadImage ("paint_wear_png");
+
+    fetMeter.setStyle (analog::gui::NeedleMeter::Style::backlit());
+    optoMeter.setStyle (analog::gui::NeedleMeter::Style::backlit());
+    deMeter.setStyle (analog::gui::LedMeter::Style::lensLeds (fc::ice));
+    outMeter.setStyle (analog::gui::LedMeter::Style::lensLeds (fc::ice));
 
     // Scribble strip with the presets.
     for (int i = 0; i < processor.getNumPrograms(); ++i)
@@ -36,24 +47,24 @@ FlowVocalStripEditor::FlowVocalStripEditor (FlowVocalStripProcessor& proc)
     addAndMakeVisible (presetBox);
 
     // Preamp
-    addKnob (preGain, flow::params::preGain, "GAIN", c::capRed);
-    addKnob (preDrive, flow::params::preDrive, "DRIVE", c::capCream);
-    addKnob (preCharacter, flow::params::preCharacter, "CHARACTER", c::capBlack);
-    addKnob (preHpf, flow::params::preHpf, "HPF", c::capGrey);
+    addKnob (preGain, flow::params::preGain, "GAIN", c::capRed, knobs::hero);
+    addKnob (preDrive, flow::params::preDrive, "DRIVE", c::capCream, knobs::ice);
+    addKnob (preCharacter, flow::params::preCharacter, "CHARACTER", c::capBlack, knobs::black);
+    addKnob (preHpf, flow::params::preHpf, "HPF", c::capGrey, knobs::alu);
     addButton (preOn, flow::params::preOn, "IN", c::lampGreen);
     addButton (prePhase, flow::params::prePhase, juce::String::fromUTF8 ("\xc3\x98"), c::lampRed);
 
     // EQ: console colour coding per band.
-    addKnob (hfGain, flow::params::hfGain, "GAIN", c::capRed);
-    addKnob (hfFreq, flow::params::hfFreq, "FREQ", c::capGrey);
-    addKnob (hmfGain, flow::params::hmfGain, "GAIN", c::capGreen);
-    addKnob (hmfFreq, flow::params::hmfFreq, "FREQ", c::capGrey);
-    addKnob (hmfQ, flow::params::hmfQ, "Q", c::capBlack);
-    addKnob (lmfGain, flow::params::lmfGain, "GAIN", c::capBlue);
-    addKnob (lmfFreq, flow::params::lmfFreq, "FREQ", c::capGrey);
-    addKnob (lmfQ, flow::params::lmfQ, "Q", c::capBlack);
-    addKnob (lfGain, flow::params::lfGain, "GAIN", c::capBrown);
-    addKnob (lfFreq, flow::params::lfFreq, "FREQ", c::capGrey);
+    addKnob (hfGain, flow::params::hfGain, "GAIN", c::capRed, knobs::red);
+    addKnob (hfFreq, flow::params::hfFreq, "FREQ", c::capGrey, knobs::alu);
+    addKnob (hmfGain, flow::params::hmfGain, "GAIN", c::capGreen, knobs::green);
+    addKnob (hmfFreq, flow::params::hmfFreq, "FREQ", c::capGrey, knobs::alu);
+    addKnob (hmfQ, flow::params::hmfQ, "Q", c::capBlack, knobs::black);
+    addKnob (lmfGain, flow::params::lmfGain, "GAIN", c::capBlue, knobs::ice);
+    addKnob (lmfFreq, flow::params::lmfFreq, "FREQ", c::capGrey, knobs::alu);
+    addKnob (lmfQ, flow::params::lmfQ, "Q", c::capBlack, knobs::black);
+    addKnob (lfGain, flow::params::lfGain, "GAIN", c::capBrown, knobs::copper);
+    addKnob (lfFreq, flow::params::lfFreq, "FREQ", c::capGrey, knobs::alu);
     addButton (eqOn, flow::params::eqOn, "IN", c::lampGreen);
     addButton (eqPost, flow::params::eqPost, "POST", c::lampYellow);
 
@@ -66,34 +77,32 @@ FlowVocalStripEditor::FlowVocalStripEditor (FlowVocalStripProcessor& proc)
         label->setText (info.first, juce::dontSendNotification);
         label->setColour (juce::Label::textColourId, info.second.brighter (0.3f));
         label->setJustificationType (juce::Justification::centred);
-        addAndMakeVisible (*label);
     }
 
     // FET
-    addKnob (fetInput, flow::params::fetInput, "INPUT", c::capGrey);
-    addKnob (fetOutput, flow::params::fetOutput, "OUTPUT", c::capGrey);
-    addKnob (fetRatio, flow::params::fetRatio, "RATIO", c::capBlack);
-    addKnob (fetAttack, flow::params::fetAttack, "ATTACK", c::capBlue);
-    addKnob (fetRelease, flow::params::fetRelease, "RELEASE", c::capBlue);
+    addKnob (fetInput, flow::params::fetInput, "INPUT", c::capGrey, knobs::hero);
+    addKnob (fetOutput, flow::params::fetOutput, "OUTPUT", c::capGrey, knobs::alu);
+    addKnob (fetRatio, flow::params::fetRatio, "RATIO", c::capBlack, knobs::black);
+    addKnob (fetAttack, flow::params::fetAttack, "ATTACK", c::capBlue, knobs::ice);
+    addKnob (fetRelease, flow::params::fetRelease, "RELEASE", c::capBlue, knobs::ice);
     addButton (fetOn, flow::params::fetOn, "IN", c::lampGreen);
     addAndMakeVisible (fetMeter);
 
     // Opto
-    addKnob (optoPeak, flow::params::optoPeak, "PEAK REDUCTION", c::capBlack);
-    addKnob (optoGain, flow::params::optoGain, "GAIN", c::capBlack);
+    addKnob (optoPeak, flow::params::optoPeak, "PEAK REDUCTION", c::capBlack, knobs::hero);
+    addKnob (optoGain, flow::params::optoGain, "GAIN", c::capBlack, knobs::alu);
     addButton (optoOn, flow::params::optoOn, "IN", c::lampGreen);
     addAndMakeVisible (optoMeter);
 
     // De-esser
-    addKnob (deFreq, flow::params::deFreq, "FREQ", c::capGrey);
-    addKnob (deThreshold, flow::params::deThreshold, "THRESHOLD", c::capYellow);
+    addKnob (deFreq, flow::params::deFreq, "FREQ", c::capGrey, knobs::alu);
+    addKnob (deThreshold, flow::params::deThreshold, "THRESHOLD", c::capYellow, knobs::gold);
     addButton (deOn, flow::params::deOn, "IN", c::lampGreen);
     addButton (deListen, flow::params::deListen, "LISTEN", c::lampYellow);
     addAndMakeVisible (deMeter);
     deMeterLabel.setText ("REDUCTION", juce::dontSendNotification);
     deMeterLabel.setJustificationType (juce::Justification::centred);
     deMeterLabel.setColour (juce::Label::textColourId, c::silkscreen.withAlpha (0.7f));
-    addAndMakeVisible (deMeterLabel);
 
     // Output fader
     fader.setColour (juce::Slider::textBoxTextColourId, c::text);
@@ -125,18 +134,24 @@ void FlowVocalStripEditor::timerCallback()
     const int id = processor.getCurrentProgram() + 1;
     if (presetBox.getSelectedId() != id)
         presetBox.setSelectedId (id, juce::dontSendNotification);
+
+    // The EQ routing legend follows the POST switch.
+    if (eqPost.button.getToggleState() != legendLayerEqPost)
+        repaint();
 }
 
-void FlowVocalStripEditor::addKnob (Knob& knob, const char* paramId, const juce::String& label, juce::Colour cap)
+void FlowVocalStripEditor::addKnob (Knob& knob, const char* paramId, const juce::String& label, juce::Colour cap, const char* style)
 {
     knob.slider.setColour (juce::Slider::rotarySliderFillColourId, cap);
+    knob.slider.getProperties().set ("knobStyle", style);
+    knob.slider.setComponentID (paramId);
     knob.slider.setRotaryParameters (juce::degreesToRadians (-135.0f), juce::degreesToRadians (135.0f), true);
     addAndMakeVisible (knob.slider);
 
     knob.label.setText (label, juce::dontSendNotification);
     knob.label.setJustificationType (juce::Justification::centred);
     knob.label.setColour (juce::Label::textColourId, c::silkscreen.withAlpha (0.85f));
-    addAndMakeVisible (knob.label);
+    // Not a child: the legend is printed on the panel (see drawLegends), the label only holds text and bounds.
 
     knob.attachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (processor.getState(), paramId, knob.slider);
 
@@ -150,6 +165,7 @@ void FlowVocalStripEditor::addButton (Button& b, const char* paramId, const juce
     b.button.setButtonText (text);
     b.button.setClickingTogglesState (true);
     b.button.setColour (juce::TextButton::buttonOnColourId, lamp);
+    b.button.setComponentID (paramId);
     addAndMakeVisible (b.button);
     b.attachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (processor.getState(), paramId, b.button);
 }
@@ -284,6 +300,19 @@ void FlowVocalStripEditor::resized()
         fader.setBounds (body.reduced (0, px (6.0f)));
         outMeter.setBounds (meter.reduced (0, px (20.0f)).withTrimmedBottom (px (24.0f)));
     }
+
+    // Base sizes let the look and feel pick the matching pre-rendered switch and scale it.
+    const float s = static_cast<float> (getWidth()) / baseWidth;
+    auto setBaseSize = [s] (juce::Component& comp)
+    {
+        comp.getProperties().set ("baseSize", juce::Array<juce::var> { juce::roundToInt (static_cast<float> (comp.getWidth()) / s),
+                                                                       juce::roundToInt (static_cast<float> (comp.getHeight()) / s) });
+    };
+    for (auto* b : { &preOn, &prePhase, &eqOn, &eqPost, &fetOn, &optoOn, &deOn, &deListen })
+        setBaseSize (b->button);
+    setBaseSize (fader);
+
+    legendLayerScale = 0.0f;
 }
 
 void FlowVocalStripEditor::drawSection (juce::Graphics& g, const Section& section) const
@@ -299,77 +328,235 @@ void FlowVocalStripEditor::drawSection (juce::Graphics& g, const Section& sectio
     g.fillRoundedRectangle (area, 5.0f * s);
     g.setColour (c::sectionEdge);
     g.drawRoundedRectangle (area, 5.0f * s, 1.2f * s);
-
-    // Title band with silk-screened legend.
-    auto title = area.withHeight (static_cast<float> (titleHeight) * s);
-    g.setColour (juce::Colours::black.withAlpha (0.35f));
-    g.fillRoundedRectangle (title.reduced (3.0f * s), 3.0f * s);
-    g.setColour (c::silkscreen);
-    g.setFont (juce::FontOptions (12.0f * s, juce::Font::bold));
-    g.drawText (section.title, title.reduced (12.0f * s, 0.0f), juce::Justification::centredLeft);
 }
 
-void FlowVocalStripEditor::paint (juce::Graphics& g)
+// Fallback when the rendered panel is not available.
+void FlowVocalStripEditor::paintVectorPanel (juce::Graphics& g)
 {
     const float s = static_cast<float> (getWidth()) / baseWidth;
     const auto bounds = getLocalBounds().toFloat();
 
-    // Console frame: dark blue-grey steel with faint brushing.
-    juce::ColourGradient frame (juce::Colour (0xff3b4048), 0.0f, 0.0f, juce::Colour (0xff23262b), 0.0f, bounds.getBottom(), false);
+    juce::ColourGradient frame (juce::Colour (0xff1d3358), 0.0f, 0.0f, juce::Colour (0xff0b1529), 0.0f, bounds.getBottom(), false);
     g.setGradientFill (frame);
     g.fillAll();
-    g.setColour (juce::Colours::white.withAlpha (0.014f));
-    for (int y = 0; y < getHeight(); y += 3)
-        g.drawHorizontalLine (y, 0.0f, bounds.getRight());
 
-    // Header: maker plate on the left.
-    g.setColour (c::text);
+    g.setColour (fc::paint);
     g.setFont (juce::FontOptions (28.0f * s, juce::Font::bold));
     g.drawText ("FLOW", scaled (24, 12, 120, 40).toFloat(), juce::Justification::centredLeft);
-    g.setColour (c::textDim);
+    g.setColour (fc::ice);
     g.setFont (juce::FontOptions (13.0f * s, juce::Font::bold));
-    g.drawText ("VOCAL STRIP", scaled (110, 12, 200, 40).toFloat(), juce::Justification::centredLeft);
-
+    g.drawText ("VOCAL STRIP", scaled (190, 12, 200, 40).toFloat(), juce::Justification::centredLeft);
+    g.setColour (fc::paintDim);
     g.setFont (juce::FontOptions (11.0f * s));
     g.drawText ("CONSOLE VOCAL CHANNEL  |  4x OVERSAMPLED", scaled (720, 12, 366, 40).toFloat(), juce::Justification::centredRight);
 
-    // Screws.
-    for (auto p : { juce::Point<float> (10, 10), juce::Point<float> (baseWidth - 10, 10),
-                    juce::Point<float> (10, baseHeight - 10), juce::Point<float> (baseWidth - 10, baseHeight - 10) })
-    {
-        const auto centre = p * s;
-        g.setColour (juce::Colour (0xff6d7075));
-        g.fillEllipse (juce::Rectangle<float> (9.0f * s, 9.0f * s).withCentre (centre));
-        g.setColour (juce::Colour (0xff2a2b2e));
-        g.drawLine (juce::Line<float> (centre.translated (-3.0f * s, 3.0f * s), centre.translated (3.0f * s, -3.0f * s)), 1.2f * s);
-    }
-
     for (const auto& section : sections)
         drawSection (g, section);
+}
 
-    // Signal-flow arrows between the sections, as printed on a console.
-    g.setColour (c::silkscreen.withAlpha (0.35f));
-    g.setFont (juce::FontOptions (10.0f * s, juce::Font::bold));
+std::vector<const FlowVocalStripEditor::Knob*> FlowVocalStripEditor::allKnobs() const
+{
+    return { &preGain, &preDrive, &preCharacter, &preHpf, &hfGain, &hfFreq, &hmfGain, &hmfFreq, &hmfQ, &lmfGain,
+             &lmfFreq, &lmfQ, &lfGain, &lfFreq, &fetInput, &fetOutput, &fetRatio, &fetAttack, &fetRelease,
+             &optoPeak, &optoGain, &deFreq, &deThreshold };
+}
+
+// Painted scale around a knob: one tick per step for stepped knobs, otherwise
+// eleven with longer ticks at the ends and in the middle.
+void FlowVocalStripEditor::drawKnobScale (juce::Graphics& g, const Knob& knob, float s) const
+{
+    auto& slider = knob.slider;
+    const auto layout = const_cast<flow::gui::FlowLookAndFeel&> (lookAndFeel).getSliderLayout (const_cast<juce::Slider&> (slider));
+    const auto k = flow::gui::KnobGeometry::of (layout.sliderBounds.toFloat() + slider.getPosition().toFloat());
+
+    const auto range = slider.getRange();
+    const double interval = slider.getInterval();
+    const bool stepped = interval > 0.0 && range.getLength() / interval <= 12.0;
+    const int numTicks = stepped ? static_cast<int> (std::round (range.getLength() / interval)) + 1 : 11;
+
+    for (int i = 0; i < numTicks; ++i)
+    {
+        const float t = static_cast<float> (i) / static_cast<float> (numTicks - 1);
+        const float a = flow::gui::KnobGeometry::startAngle + t * (flow::gui::KnobGeometry::endAngle - flow::gui::KnobGeometry::startAngle);
+        const bool major = stepped || i == 0 || i == numTicks - 1 || i == numTicks / 2 || (numTicks == 11 && i % 2 == 0);
+        const float inner = k.radius + k.outer * 0.10f;
+        const float outer = inner + k.outer * (major ? 0.14f : 0.08f);
+        g.drawLine (juce::Line<float> (k.centre.getPointOnCircumference (inner, a), k.centre.getPointOnCircumference (outer, a)),
+                    (major ? 2.0f : 1.4f) * juce::jlimit (0.7f, 1.6f, s));
+    }
+}
+
+// Everything printed on the panel: section titles and rules, knob legends and scales.
+void FlowVocalStripEditor::drawLegends (juce::Graphics& g, float s) const
+{
+    const auto font = [s] (float size) { return juce::FontOptions (size * s, juce::Font::bold); };
+
+    for (const auto& section : sections)
+    {
+        const auto area = scaled (section.bounds.getX(), section.bounds.getY(), section.bounds.getWidth(), section.bounds.getHeight()).toFloat();
+        const auto title = area.withHeight (static_cast<float> (titleHeight) * s);
+        g.setColour (fc::paint);
+        g.setFont (font (12.5f));
+        g.drawText (section.title, title.reduced (12.0f * s, 0.0f).translated (0.0f, 1.0f * s), juce::Justification::centredLeft);
+        g.setColour (fc::ice.withAlpha (0.85f));
+        g.fillRect (juce::Rectangle<float> (area.getX() + 10.0f * s, title.getBottom() + 1.0f * s, area.getWidth() - 20.0f * s, 1.3f * s));
+    }
+
+    for (const auto* knob : allKnobs())
+    {
+        g.setColour (fc::paint);
+        drawKnobScale (g, *knob, s);
+        if (knob->label.isVisible())
+        {
+            g.setFont (font (10.5f));
+            g.drawText (knob->label.getText(), knob->label.getBounds().toFloat(), juce::Justification::centred);
+        }
+    }
+
+    // EQ band names in their band colours, as on a colour-coded console strip.
+    const std::pair<const juce::Label*, juce::Colour> bands[] { { &hfName, juce::Colour (0xffe0675c) }, { &hmfName, juce::Colour (0xff6fc283) },
+                                                                { &lmfName, fc::ice }, { &lfName, juce::Colour (0xffd29a6b) } };
+    for (const auto& [label, colour] : bands)
+    {
+        g.setColour (colour);
+        g.setFont (font (15.0f));
+        g.drawText (label->getText(), label->getBounds().toFloat(), juce::Justification::centred);
+    }
+
+    g.setColour (fc::paintDim);
+    g.setFont (font (10.0f));
     g.drawText (eqPost.button.getToggleState() ? "EQ AFTER DYNAMICS" : "EQ BEFORE DYNAMICS",
                 scaled (eqArea.getX() + 150, eqArea.getY() + 3, 220, titleHeight - 6).toFloat(), juce::Justification::centredLeft);
 
-    // Legend for the phase button.
-    g.setColour (c::silkscreen.withAlpha (0.85f));
-    g.setFont (juce::FontOptions (10.5f * s, juce::Font::bold));
-    g.drawText ("PHASE", prePhase.button.getBounds().toFloat().translated (0.0f, -18.0f * s).withHeight (14.0f * s).expanded (10.0f * s, 0.0f),
+    g.setColour (fc::paint);
+    g.setFont (font (10.5f));
+    g.drawText ("PHASE", prePhase.button.getBounds().toFloat().translated (0.0f, -20.0f * s).withHeight (14.0f * s).expanded (10.0f * s, 0.0f),
                 juce::Justification::centred);
+    g.drawText (deMeterLabel.getText(), deMeterLabel.getBounds().toFloat(), juce::Justification::centred);
 
     // Fader dB scale.
-    g.setColour (c::silkscreen.withAlpha (0.8f));
-    g.setFont (juce::FontOptions (10.0f * s, juce::Font::bold));
+    g.setFont (font (10.0f));
     for (float db : { 12.0f, 6.0f, 0.0f, -6.0f, -12.0f, -18.0f, -24.0f })
     {
         const float y = static_cast<float> (fader.getY()) + static_cast<float> (fader.getPositionOfValue (db));
         const float x0 = static_cast<float> (fader.getX()) - 26.0f * s;
         g.drawText (db > 0.0f ? "+" + juce::String (juce::roundToInt (db)) : juce::String (juce::roundToInt (db)),
                     juce::Rectangle<float> (x0, y - 6.0f * s, 18.0f * s, 12.0f * s), juce::Justification::centredRight);
-        g.drawHorizontalLine (juce::roundToInt (y), x0 + 20.0f * s, x0 + 25.0f * s);
+        g.fillRect (juce::Rectangle<float> (x0 + 20.0f * s, y - 0.6f * s, 5.0f * s, 1.2f * s));
     }
 }
 
+// Renders the legends once per size into an image, then lets the paint wear off
+// where hands have touched the panel (paint_wear.png, rendered with the panel).
+void FlowVocalStripEditor::rebuildLegendLayer (float physicalScale)
+{
+    const int w = juce::roundToInt (static_cast<float> (getWidth()) * physicalScale);
+    const int h = juce::roundToInt (static_cast<float> (getHeight()) * physicalScale);
+    legendLayer = juce::Image (juce::Image::ARGB, juce::jmax (1, w), juce::jmax (1, h), true);
+    {
+        juce::Graphics lg (legendLayer);
+        lg.addTransform (juce::AffineTransform::scale (physicalScale));
+        drawLegends (lg, static_cast<float> (getWidth()) / baseWidth);
+    }
+
+    if (paintWear.isValid())
+    {
+        const auto mask = paintWear.rescaled (legendLayer.getWidth(), legendLayer.getHeight(), juce::Graphics::mediumResamplingQuality)
+                              .convertedToFormat (juce::Image::SingleChannel);
+        juce::Image::BitmapData dst (legendLayer, juce::Image::BitmapData::readWrite);
+        const juce::Image::BitmapData src (mask, juce::Image::BitmapData::readOnly);
+        for (int y = 0; y < dst.height; ++y)
+            for (int x = 0; x < dst.width; ++x)
+            {
+                auto* px = reinterpret_cast<juce::PixelARGB*> (dst.getPixelPointer (x, y));
+                const auto keep = static_cast<juce::uint32> (*src.getPixelPointer (x, y));
+                px->multiplyAlpha (static_cast<juce::uint8> (keep));
+            }
+    }
+
+    legendLayerScale = physicalScale;
+    legendLayerEqPost = eqPost.button.getToggleState();
+}
+
+void FlowVocalStripEditor::paint (juce::Graphics& g)
+{
+    const auto bounds = getLocalBounds().toFloat();
+    const float phys = g.getInternalContext().getPhysicalPixelScaleFactor();
+
+    if (background.isValid())
+        lookAndFeel.drawScaled (g, background, background.getBounds(), bounds);
+    else
+        paintVectorPanel (g);
+
+    if (! juce::approximatelyEqual (legendLayerScale, phys) || legendLayerEqPost != eqPost.button.getToggleState())
+        rebuildLegendLayer (phys);
+
+    // Silkscreen ink sits on the metal: a faint dark edge below each stroke, then the paint.
+    const float s = static_cast<float> (getWidth()) / baseWidth;
+    g.setColour (juce::Colours::black.withAlpha (0.45f));
+    g.drawImage (legendLayer, bounds.translated (0.0f, 0.8f * s), juce::RectanglePlacement::stretchToFit, true);
+    g.setOpacity (0.94f);
+    g.drawImage (legendLayer, bounds, juce::RectanglePlacement::stretchToFit, false);
+}
+
 void FlowVocalStripEditor::paintOverChildren (juce::Graphics&) {}
+
+juce::var FlowVocalStripEditor::describeLayout() const
+{
+    auto* root = new juce::DynamicObject();
+    root->setProperty ("size", juce::Array<juce::var> { getWidth(), getHeight() });
+    root->setProperty ("titleHeight", titleHeight);
+
+    juce::Array<juce::var> sectionList;
+    for (const auto& section : sections)
+    {
+        auto* o = new juce::DynamicObject();
+        o->setProperty ("title", section.title);
+        o->setProperty ("rect", rectVar (section.bounds));
+        sectionList.add (o);
+    }
+    root->setProperty ("sections", sectionList);
+
+    juce::Array<juce::var> knobList;
+    for (const auto* knob : allKnobs())
+    {
+        const auto layout = const_cast<flow::gui::FlowLookAndFeel&> (lookAndFeel).getSliderLayout (const_cast<juce::Slider&> (knob->slider));
+        const auto k = flow::gui::KnobGeometry::of (layout.sliderBounds.toFloat() + knob->slider.getPosition().toFloat());
+        auto* o = new juce::DynamicObject();
+        o->setProperty ("id", knob->slider.getComponentID());
+        o->setProperty ("style", knob->slider.getProperties()["knobStyle"]);
+        o->setProperty ("centre", juce::Array<juce::var> { k.centre.x, k.centre.y });
+        o->setProperty ("radius", k.radius);
+        knobList.add (o);
+    }
+    root->setProperty ("knobs", knobList);
+    root->setProperty ("knobFrames", flow::gui::KnobGeometry::numFrames);
+    root->setProperty ("knobFrameRatio", flow::gui::KnobGeometry::frameRatio);
+
+    juce::Array<juce::var> buttonList;
+    for (const auto* b : { &preOn, &prePhase, &eqOn, &eqPost, &fetOn, &optoOn, &deOn, &deListen })
+    {
+        auto* o = new juce::DynamicObject();
+        o->setProperty ("id", b->button.getComponentID());
+        o->setProperty ("rect", rectVar (b->button.getBounds()));
+        buttonList.add (o);
+    }
+    root->setProperty ("buttons", buttonList);
+    root->setProperty ("buttonMargin", flow::gui::FlowLookAndFeel::buttonMargin);
+
+    root->setProperty ("needleMeters", juce::Array<juce::var> { rectVar (fetMeter.getBounds()), rectVar (optoMeter.getBounds()) });
+    root->setProperty ("ledMeters", juce::Array<juce::var> { rectVar (deMeter.getBounds()), rectVar (outMeter.getBounds()) });
+
+    auto* f = new juce::DynamicObject();
+    f->setProperty ("rect", rectVar (fader.getBounds()));
+    const auto faderLayout = const_cast<flow::gui::FlowLookAndFeel&> (lookAndFeel).getSliderLayout (const_cast<juce::Slider&> (fader));
+    f->setProperty ("track", rectVar (faderLayout.sliderBounds + fader.getPosition()));
+    f->setProperty ("top", fader.getY() + fader.getPositionOfValue (fader.getMaximum()));
+    f->setProperty ("bottom", fader.getY() + fader.getPositionOfValue (fader.getMinimum()));
+    f->setProperty ("capSize", juce::Array<juce::var> { flow::gui::FlowLookAndFeel::faderCapBase.x, flow::gui::FlowLookAndFeel::faderCapBase.y });
+    f->setProperty ("capMargin", flow::gui::FlowLookAndFeel::faderCapMargin);
+    root->setProperty ("fader", f);
+
+    root->setProperty ("preset", rectVar (presetBox.getBounds()));
+    return root;
+}

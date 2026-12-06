@@ -23,6 +23,28 @@ public:
         gainReduction  // source returns GR in dB (>= 0), scale 0..maxDb
     };
 
+    struct Style
+    {
+        bool drawBackground = true;   // false when the slot is part of a rendered panel
+        bool lenses = false;          // domed LED lenses with a glow when lit
+        juce::Colour gainReduction = colours::lampYellow;
+
+        static Style lensLeds (juce::Colour grColour)
+        {
+            Style s;
+            s.drawBackground = false;
+            s.lenses = true;
+            s.gainReduction = grColour;
+            return s;
+        }
+    };
+
+    void setStyle (const Style& newStyle)
+    {
+        style = newStyle;
+        repaint();
+    }
+
     LedMeter (std::function<float()> source, Mode meterMode, bool isVertical)
         : getValue (std::move (source)), mode (meterMode), vertical (isVertical)
     {
@@ -37,8 +59,11 @@ public:
     void paint (juce::Graphics& g) override
     {
         auto r = getLocalBounds().toFloat();
-        g.setColour (juce::Colours::black);
-        g.fillRoundedRectangle (r, 2.0f);
+        if (style.drawBackground)
+        {
+            g.setColour (juce::Colours::black);
+            g.fillRoundedRectangle (r, 2.0f);
+        }
         r = r.reduced (2.0f);
 
         const int n = static_cast<int> (marks.size());
@@ -65,8 +90,29 @@ public:
             const bool held = hold >= threshold;
             const auto colour = colourFor (threshold);
 
-            g.setColour (lit || held ? colour : colour.withMultipliedBrightness (0.22f).withMultipliedSaturation (0.6f));
-            g.fillRoundedRectangle (seg, 1.0f);
+            if (! style.lenses)
+            {
+                g.setColour (lit || held ? colour : colour.withMultipliedBrightness (0.22f).withMultipliedSaturation (0.6f));
+                g.fillRoundedRectangle (seg, 1.0f);
+                continue;
+            }
+
+            // Domed lens: dark tinted glass when off, a hot centre and a little glow when lit.
+            const bool on = lit || held;
+            const float corner = juce::jmin (seg.getWidth(), seg.getHeight()) * 0.3f;
+            if (on)
+            {
+                g.setColour (colour.withAlpha (0.25f));
+                g.fillRoundedRectangle (seg.expanded (1.2f), corner + 1.0f);
+            }
+            juce::ColourGradient lens (on ? colour.brighter (0.6f) : colour.withMultipliedBrightness (0.28f).withMultipliedSaturation (0.55f),
+                                       seg.getCentreX(), seg.getCentreY() - seg.getHeight() * 0.15f,
+                                       on ? colour.darker (0.35f) : colour.withMultipliedBrightness (0.12f).withMultipliedSaturation (0.5f),
+                                       seg.getRight(), seg.getBottom(), true);
+            g.setGradientFill (lens);
+            g.fillRoundedRectangle (seg, corner);
+            g.setColour (juce::Colours::white.withAlpha (on ? 0.35f : 0.10f)); // specular highlight
+            g.fillRoundedRectangle (seg.withTrimmedBottom (seg.getHeight() * 0.62f).reduced (seg.getWidth() * 0.18f, 0.6f), corner * 0.5f);
         }
     }
 
@@ -74,7 +120,7 @@ private:
     juce::Colour colourFor (float mark) const noexcept
     {
         if (mode == Mode::gainReduction)
-            return colours::lampYellow;
+            return style.gainReduction;
         if (mark > 0.0f)
             return colours::lampRed;
         if (mark >= -6.0f)
@@ -99,6 +145,7 @@ private:
     std::function<float()> getValue;
     Mode mode;
     bool vertical;
+    Style style;
     std::vector<float> marks;
     float displayed = -100.0f, hold = -100.0f;
     int holdTicks = 0;

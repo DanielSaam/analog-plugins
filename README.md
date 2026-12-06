@@ -28,6 +28,10 @@ crossfade. The whole chain runs at 4x oversampling (61 samples latency, reported
 - **De-esser**: dynamic high shelf (only the band above the frequency is turned down),
   threshold, **LISTEN** solos the detected band
 - **Output** fader with LED meter
+- **GUI**: the blue *Flow* console look. Panel, knobs (filmstrips, 128 positions each),
+  switches and fader cap are rendered in Blender, with wear: fine scratches, polished spots
+  where hands grip the knobs and rest on the panel, grime along edges, worn silkscreen.
+  Resizable from 60 % to 200 %; legends and scales are drawn sharp at every size.
 - Factory presets: *Rap Lead - Aggressive*, *Rap Lead - Smooth*, *Ad-libs*, *Doubles*, *Hook*,
   loudness-matched so switching compares sound, not level. They are starting points, set by
   measurement rather than by ear: adjust to your voice and mic.
@@ -81,11 +85,15 @@ shared/plugin/    JUCE plugin helpers (state restore that keeps every parameter 
 plugins/          one folder per plugin.
 tests/            DSP unit tests (measured: frequency response, GR curves, THD).
 tests/plugin/     processor integration tests and a VST3 host smoke test.
-tools/gui-render/ Blender scripts for rendered GUI designs (design samples, later filmstrips).
+tools/gui-render/ Blender scripts for rendered GUIs: design samples and the FlowVocalStrip
+                  assets (flow_assets.py, see the header of the script).
 libs/JUCE         JUCE as a git submodule (pinned release tag).
 ```
 
 ## Licence
+
+The FlowVocalStrip GUI embeds the DejaVu Sans Condensed Bold font (Bitstream Vera licence,
+see [plugins/FlowVocalStrip/Assets/DejaVu-LICENSE.txt](plugins/FlowVocalStrip/Assets/DejaVu-LICENSE.txt)).
 
 AGPLv3, see [LICENSE.md](LICENSE.md). JUCE is used under its AGPLv3 option. Selling
 closed-source builds of these plugins requires a commercial JUCE licence instead.
