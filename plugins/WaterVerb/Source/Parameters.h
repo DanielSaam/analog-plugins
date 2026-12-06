@@ -6,7 +6,7 @@
 // plugin: never rename or remove one, only add new ones (and bump the version
 // hint passed to ParameterID for new ones).
 
-namespace verbtank::params
+namespace waterverb::params
 {
 
 inline constexpr auto type = "type";
@@ -82,4 +82,4 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createLayout()
     return layout;
 }
 
-} // namespace verbtank::params
+} // namespace waterverb::params
