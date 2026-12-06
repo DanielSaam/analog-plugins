@@ -41,7 +41,8 @@ cmake --build analog-plugins/build --config Release
 ```
 
 Windows needs Visual Studio 2022 or newer with the "Desktop development with C++"
-workload, plus CMake. Linux needs the JUCE dependencies listed in
+workload, plus CMake. Step-by-step guide (tools, build, install, testing in FL Studio
+and Ableton): [docs/BUILDING-windows.md](docs/BUILDING-windows.md). Linux needs the JUCE dependencies listed in
 [`.github/workflows/build.yml`](.github/workflows/build.yml).
 
 Run the tests with `ctest --test-dir build -C Release --output-on-failure`
