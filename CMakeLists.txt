@@ -39,6 +39,7 @@ if(ANALOG_BUILD_PLUGINS)
 
     add_subdirectory(plugins/BusComp)
     add_subdirectory(plugins/FlowVocalStrip)
+    add_subdirectory(plugins/EchoDeck)
 endif()
 
 if(ANALOG_BUILD_TESTS)

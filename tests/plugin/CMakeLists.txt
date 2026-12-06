@@ -33,3 +33,14 @@ add_test(NAME FlowVocalStripTests COMMAND FlowVocalStripTests)
 add_dependencies(HostCheck FlowVocalStrip_VST3)
 add_test(NAME FlowVocalStrip_HostCheck
     COMMAND HostCheck "$<GENEX_EVAL:$<TARGET_PROPERTY:FlowVocalStrip_VST3,JUCE_PLUGIN_ARTEFACT_FILE>>")
+
+# EchoDeck
+add_executable(EchoDeckTests EchoDeckTests.cpp)
+target_link_libraries(EchoDeckTests PRIVATE EchoDeck analog::dsp)
+target_include_directories(EchoDeckTests PRIVATE $<TARGET_PROPERTY:EchoDeck,INCLUDE_DIRECTORIES>)
+target_compile_definitions(EchoDeckTests PRIVATE $<TARGET_PROPERTY:EchoDeck,COMPILE_DEFINITIONS>)
+add_test(NAME EchoDeckTests COMMAND EchoDeckTests)
+
+add_dependencies(HostCheck EchoDeck_VST3)
+add_test(NAME EchoDeck_HostCheck
+    COMMAND HostCheck "$<GENEX_EVAL:$<TARGET_PROPERTY:EchoDeck_VST3,JUCE_PLUGIN_ARTEFACT_FILE>>")
