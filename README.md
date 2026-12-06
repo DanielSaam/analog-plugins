@@ -14,6 +14,7 @@ blocks, one CI pipeline.
 | [BusComp](plugins/BusComp) | VCA-style stereo bus compressor with stepped attack/release, auto release, sidechain HPF, oversampled output drive and parallel mix | first version |
 | [EchoDeck](plugins/EchoDeck) | Tape echo for vocal throws: tempo sync, tape saturation, wow & flutter, tone, ducking, ping-pong, self-oscillating feedback | first version |
 | [VerbTank](plugins/VerbTank) | Plate and spring reverb for vocals: pre-delay, decay, damping, send EQ, driver saturation, motion, width, ducking | first version |
+| [MasterStrip](plugins/MasterStrip) | Mastering strip for the end of the chain: input and tape, passive-style program EQ (L/R, mid or side), glue compressor, width and mono bass, true-peak limiter with clipper, LUFS / true-peak / correlation metering | first version |
 
 ### FlowVocalStrip
 
@@ -98,13 +99,46 @@ crossfade. The whole chain runs at 4x oversampling (61 samples latency, reported
 - **Mix** (dry stays at full level up to 50 %; 100 % for use on a send), **Output**
 - Mono, stereo and mono-in/stereo-out; no latency
 
+![MasterStrip](docs/masterstrip.png)
+
+### MasterStrip
+
+Signal flow: **Input → Tape → Program EQ → Glue compressor → Stereo → Limiter**, each module with an
+illuminated **IN** switch (click-free). Tape and clipper run at 4x oversampling; total latency
+206 samples at 48 kHz (oversampling plus the limiter's 1.5 ms lookahead), reported to the host.
+
+- **Input** ±12 dB and **Tape**: a gentle tape stage. Pre-emphasis, asymmetric saturation, de-emphasis
+  (highs saturate before lows, like on tape), a small head bump around 80 Hz and a slight top-end loss
+  that grow with the drive. Drive 0 is bit-transparent
+- **Program EQ** in the manner of the classic tube program equalisers, controls 0…10:
+  low **Freq** 20 / 30 / 60 / 100 Hz with separate **Boost** and **Atten** (together they give the
+  famous curve: boost 10 + atten 10 at 60 Hz is about +3 dB at 30 Hz and −4.7 dB at 120 Hz),
+  high **Boost** (broad bell, 3…16 kHz) and high **Atten** shelf (**Atten Sel** 5 / 10 / 20 kHz).
+  **L/R**, **MID** or **SIDE**: work on both channels, only the mid or only the side signal
+- **Glue compressor**: the BusComp core. **Threshold** −30…0 dB, **Ratio** 1.5 / 2 / 4, **Attack** 0.3…30 ms,
+  **Release** 0.1…1.2 s / **Auto**, **SC HPF** Off / 60 / 90 / 150 Hz, **Makeup**, **Mix** (parallel),
+  gain reduction needle
+- **Stereo**: **Width** 0…200 % (side level) and **Mono Bass** Off / 60…200 Hz: the side signal below the
+  frequency is removed with a 24 dB/oct Linkwitz-Riley high-pass; the mid signal is never filtered
+- **True peak limiter**: **Gain** 0…+18 dB into it, **Ceiling** −6…0 dBTP, **Release** 10 ms…1 s, GR LEDs.
+  The detector reconstructs the signal between the samples (16x, a longer filter than the 4x of
+  BS.1770), so the output stays below the ceiling in dBTP, including the peaks between the samples
+  that a DAC or an MP3/AAC encoder will produce (measured against a 32x reference in the tests).
+  **CLIP** shaves the transients with an oversampled soft clipper first, so the limiter has less to do
+- **Loudness metering** (EBU R 128 / ITU-R BS.1770-4): **momentary**, **short-term** and **integrated** LUFS
+  (gated), **true-peak maximum** (red above 0 dBTP), **correlation** (−1…+1), and two **VU meters**
+  (left/right; click a face to set 0 VU to −18, −14 or −10 dBFS). **RESET** starts a new integrated
+  measurement. Verified with the EBU Tech 3341 test cases
+- Typical targets: about −14 LUFS integrated and −1 dBTP for streaming; louder masters get turned down there
+- Mono and stereo
+
 ## Getting the plugins (Windows)
 
 Every push builds the plugins on GitHub Actions:
 
 1. Open the **Actions** tab, pick the latest green **Build** run.
 2. Download the artifact **plugins-windows-vst3** and unzip it.
-3. Copy the `.vst3` folders (e.g. `FlowVocalStrip.vst3`, `BusComp.vst3`, `EchoDeck.vst3`, `VerbTank.vst3`) to `C:\Program Files\Common Files\VST3\`.
+3. Copy the `.vst3` folders (e.g. `FlowVocalStrip.vst3`, `BusComp.vst3`, `EchoDeck.vst3`, `VerbTank.vst3`, `MasterStrip.vst3`) to `C:\Program Files\Common Files\VST3\`.
 4. Rescan plugins in your DAW:
    - **FL Studio**: Options → Manage plugins → Find installed plugins
    - **Ableton Live**: Settings → Plug-Ins → enable "Use VST3 Plug-In System Folders" → Rescan

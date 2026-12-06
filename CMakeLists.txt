@@ -41,6 +41,7 @@ if(ANALOG_BUILD_PLUGINS)
     add_subdirectory(plugins/FlowVocalStrip)
     add_subdirectory(plugins/EchoDeck)
     add_subdirectory(plugins/VerbTank)
+    add_subdirectory(plugins/MasterStrip)
 endif()
 
 if(ANALOG_BUILD_TESTS)

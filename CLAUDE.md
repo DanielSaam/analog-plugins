@@ -28,5 +28,9 @@
   Re-render: `VerbTankTests --dump-layout /tmp/verb-layout.json`, then
   `blender -b -P tools/gui-render/flow_assets.py -- /tmp/verb-layout.json plugins/VerbTank/Assets`
   (panel, hero knob "alu_verb", switches; the rest comes from plugins/FlowVocalStrip/Assets).
+- MasterStrip (mastering strip, wide 1500x600 rack panel) uses the same look in black/gold (theme block in its
+  editor, logo "ceiling", hero knob "gold_master"). Re-render: `MasterStripTests --dump-layout /tmp/master-layout.json`, then
+  `blender -b -P tools/gui-render/flow_assets.py -- /tmp/master-layout.json plugins/MasterStrip/Assets`
+  (panel, hero knob, switches; the rest comes from plugins/FlowVocalStrip/Assets).
 - Every plugin carries the Flow maker's mark (FLOW + wave logo, theme `"brand": "flow"`) with its product name; `"logo"` is the product's own mark.
 - FlowVocalStrip presets are loudness-matched by a test; re-tune gains when changing DSP or presets.
