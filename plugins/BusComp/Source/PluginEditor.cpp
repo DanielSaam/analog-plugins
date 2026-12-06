@@ -324,8 +324,9 @@ juce::var BusCompEditor::describeLayout() const
     auto* styles = new juce::DynamicObject();
     styles->setProperty (theme::hero, heroStyle);
     t->setProperty ("knobStyles", styles);
-    t->setProperty ("logo", "flow"); // the Flow maker's mark, as on every plugin of the family
-    t->setProperty ("model", "BUS COMP");
+    t->setProperty ("brand", "flow"); // the Flow maker's mark, as on every plugin of the family
+    t->setProperty ("title", "BUS COMP");
+    t->setProperty ("logo", "needle");  // the product's own mark after its name
     t->setProperty ("tagline", "VCA STEREO BUS COMPRESSOR");
     root->setProperty ("theme", t);
 
