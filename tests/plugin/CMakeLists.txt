@@ -84,3 +84,15 @@ add_dependencies(HostCheck ReelDrive_VST3)
 add_test(NAME ReelDrive_HostCheck
     COMMAND HostCheck "$<GENEX_EVAL:$<TARGET_PROPERTY:ReelDrive_VST3,JUCE_PLUGIN_ARTEFACT_FILE>>"
             Flow ${PROJECT_VERSION} 8d341310)
+
+# TwinTrack
+add_executable(TwinTrackTests TwinTrackTests.cpp)
+target_link_libraries(TwinTrackTests PRIVATE TwinTrack analog::dsp)
+target_include_directories(TwinTrackTests PRIVATE $<TARGET_PROPERTY:TwinTrack,INCLUDE_DIRECTORIES>)
+target_compile_definitions(TwinTrackTests PRIVATE $<TARGET_PROPERTY:TwinTrack,COMPILE_DEFINITIONS>)
+add_test(NAME TwinTrackTests COMMAND TwinTrackTests)
+
+add_dependencies(HostCheck TwinTrack_VST3)
+add_test(NAME TwinTrack_HostCheck
+    COMMAND HostCheck "$<GENEX_EVAL:$<TARGET_PROPERTY:TwinTrack_VST3,JUCE_PLUGIN_ARTEFACT_FILE>>"
+            Flow ${PROJECT_VERSION} 8f3f2309)

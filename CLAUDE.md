@@ -36,6 +36,10 @@
   hero knob "copper_reel"). Re-render: `ReelDriveTests --dump-layout /tmp/reel-layout.json`, then
   `blender -b -P tools/gui-render/flow_assets.py -- /tmp/reel-layout.json plugins/ReelDrive/Assets`
   (panel, hero knob, switches; the rest comes from plugins/FlowVocalStrip/Assets).
+- TwinTrack (vocal doubler, header "TWINTRACK") uses the same look in petrol/rose gold (theme block in its editor, logo "twin",
+  hero knob "rose_twin"). Re-render: `TwinTrackTests --dump-layout /tmp/twin-layout.json`, then
+  `blender -b -P tools/gui-render/flow_assets.py -- /tmp/twin-layout.json plugins/TwinTrack/Assets`
+  (panel, hero knob, switches; the rest comes from plugins/FlowVocalStrip/Assets).
 - Every plugin carries the Flow maker's mark (FLOW + wave logo, theme `"brand": "flow"`) with its product name; `"logo"` is the product's own mark.
 - FlowVocalStrip presets are loudness-matched by a test; re-tune gains when changing DSP or presets.
 - All plugins ship together as "Flow Suite": maker name "Flow" and the suite version are set once in the top-level

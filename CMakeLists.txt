@@ -55,6 +55,7 @@ if(ANALOG_BUILD_PLUGINS)
     add_subdirectory(plugins/WaterVerb)
     add_subdirectory(plugins/MasterStrip)
     add_subdirectory(plugins/ReelDrive)
+    add_subdirectory(plugins/TwinTrack)
 endif()
 
 if(ANALOG_BUILD_TESTS)
