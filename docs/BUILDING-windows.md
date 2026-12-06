@@ -27,8 +27,10 @@ Close and reopen PowerShell afterwards so `git` and `cmake` are on the `PATH`.
 
 > **MSYS2 / MinGW installed?** JUCE does not build with MinGW. If `where.exe cmake`
 > lists `C:\msys64\...` first, PowerShell picks up the MSYS2 CMake, which uses GCC.
-> Call the official one by its full path instead, e.g.
-> `& "C:\Program Files\CMake\bin\cmake.exe" -S . -B build` (same for `--build`).
+> Call the official CMake by its full path instead (the `&` is required):
+> `& "$env:LOCALAPPDATA\Microsoft\WinGet\Links\cmake.exe" -S . -B build`
+> (installed via winget) or `& "C:\Program Files\CMake\bin\cmake.exe" ...`
+> (installed via the .msi from cmake.org). Same for `--build`.
 > The configure output must mention *Visual Studio* / *MSVC*.
 
 ## 2. Get the code
@@ -117,7 +119,7 @@ exists.
 | --- | --- |
 | `No CMAKE_CXX_COMPILER could be found` / `could not find any instance of Visual Studio` | Build Tools missing the C++ workload. Rerun the installer and tick **Desktop development with C++**. |
 | `Could not create named generator Visual Studio 18 2026` or similar | CMake is too old: `winget upgrade Kitware.CMake`, then delete `build` and configure again. |
-| `MinGW is not supported`, or `C:\msys64\...` in the compiler path | The MSYS2 CMake/GCC was used. Delete `build` and configure with `"C:\Program Files\CMake\bin\cmake.exe"` (see step 1). |
+| `MinGW is not supported`, or `C:\msys64\...` in the compiler path | The MSYS2 CMake/GCC was used. Delete `build` and configure with the official CMake by its full path (see step 1). |
 | `libs/JUCE` is empty / `does not contain a CMakeLists.txt` | `git submodule update --init` |
 | Copy fails with "access denied" or "in use" | Run PowerShell as administrator and close all DAWs. |
 | Strange errors after switching Visual Studio or CMake versions | Delete the `build` folder and run both commands again. |
