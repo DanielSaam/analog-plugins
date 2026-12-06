@@ -186,16 +186,16 @@ def brushed_metal(name, colour, roughness=0.32, streak_scale=(0.6, 90.0, 1.0), s
 
     if wear_image is not None:
         scratch, rub, grime = wear_inputs(nodes, links, wear_image)
-        base = mix(nodes, links, base, BARE_ALU, scaled(nodes, links, scratch, 0.45))
+        base = mix(nodes, links, base, BARE_ALU, scaled(nodes, links, scratch, 0.25))
         base = mix(nodes, links, base, (0.004, 0.005, 0.007, 1), scaled(nodes, links, grime, 0.85))
         base = mix(nodes, links, base, tuple(min(1.0, c * 1.9) for c in colour[:3]) + (1,), scaled(nodes, links, rub, 0.45))
         rough_out = mix(nodes, links, rough_out, 0.12, scaled(nodes, links, rub, 0.9), "FLOAT")
         rough_out = mix(nodes, links, rough_out, 0.75, scaled(nodes, links, grime, 0.9), "FLOAT")
-        rough_out = mix(nodes, links, rough_out, 0.2, scratch, "FLOAT")
+        rough_out = mix(nodes, links, rough_out, 0.2, scaled(nodes, links, scratch, 0.5), "FLOAT")
         # Scratches are fine grooves.
         groove = nodes.new("ShaderNodeBump")
         groove.invert = True
-        groove.inputs["Strength"].default_value = 0.35
+        groove.inputs["Strength"].default_value = 0.15
         groove.inputs["Distance"].default_value = 0.003
         links.new(scratch, groove.inputs["Height"])
         links.new(bump.outputs[0], groove.inputs["Normal"])
@@ -234,7 +234,7 @@ def satin(name, colour, roughness=0.45, metallic=0.0, coat=0.0, wear_image=None)
     bsdf.inputs["Coat Weight"].default_value = coat
     if wear_image is not None:
         scratch, rub, grime = wear_inputs(nodes, links, wear_image)
-        base = mix(nodes, links, colour, BARE_ALU, scaled(nodes, links, scratch, 0.9))
+        base = mix(nodes, links, colour, BARE_ALU, scaled(nodes, links, scratch, 0.4))
         base = mix(nodes, links, base, (0.004, 0.005, 0.007, 1), scaled(nodes, links, grime, 0.85))
         links.new(base, bsdf.inputs["Base Color"])
         r = mix(nodes, links, roughness, 0.18, scaled(nodes, links, rub, 0.9), "FLOAT")
@@ -467,20 +467,21 @@ def make_wear_maps(scale=2):
         d.line((x, y, x + math.cos(angle) * length, y + math.sin(angle) * length), fill=value, width=width)
 
     # Scratches all over: many short ones, some long hairlines.
-    for _ in range(420):
-        line(ds, rng.uniform(0, W), rng.uniform(0, H), rng.uniform(0, math.pi), rng.uniform(3, 22) * scale, rng.randint(15, 70))
-    for _ in range(14):
-        line(ds, rng.uniform(0, W), rng.uniform(0, H), rng.gauss(0.1, 0.5), rng.uniform(60, 240) * scale, rng.randint(12, 40))
+    # Kept subtle on purpose: they should be found on a second look, not seen first.
+    for _ in range(160):
+        line(ds, rng.uniform(0, W), rng.uniform(0, H), rng.uniform(0, math.pi), rng.uniform(3, 14) * scale, rng.randint(10, 40))
+    for _ in range(4):
+        line(ds, rng.uniform(0, W), rng.uniform(0, H), rng.gauss(0.1, 0.5), rng.uniform(60, 180) * scale, rng.randint(8, 22))
 
     # Around each knob: rings and fingernails leave tangential scratches, fingers polish an annulus.
     for k in L["knobs"]:
         cx, cy = k["centre"][0] * scale, k["centre"][1] * scale
         r = k["radius"] * scale
-        for _ in range(int(3 + r / scale / 12)):
+        for _ in range(2):
             a = rng.uniform(0, 2 * math.pi)
             rr = r * rng.uniform(1.02, 1.35)
             length = rng.uniform(0.1, 0.35)
-            ds.arc((cx - rr, cy - rr, cx + rr, cy + rr), math.degrees(a), math.degrees(a + length), fill=rng.randint(25, 70))
+            ds.arc((cx - rr, cy - rr, cx + rr, cy + rr), math.degrees(a), math.degrees(a + length), fill=rng.randint(12, 35))
         for _ in range(5):
             a = rng.uniform(0, 360)
             rr = r * rng.uniform(1.05, 1.25)
@@ -533,7 +534,7 @@ def make_wear_maps(scale=2):
     # Paint wear: rubbed areas lose paint, scratches cut through it, a few chips everywhere.
     paint = Image.new("L", (W, H), 255)
     paint = ImageChops.subtract(paint, rub.point(lambda v: int(v * 0.9)))
-    paint = ImageChops.subtract(paint, scratch.point(lambda v: min(255, v * 2)))
+    paint = ImageChops.subtract(paint, scratch.point(lambda v: v))
     dp = ImageDraw.Draw(paint)
     for _ in range(2600):
         x, y = rng.uniform(0, W), rng.uniform(0, H)
