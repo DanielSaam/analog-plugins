@@ -10,24 +10,31 @@ blocks, one CI pipeline.
 
 | Plugin | Description | Status |
 | --- | --- | --- |
-| [FlowVocalStrip](plugins/FlowVocalStrip) | Console-style vocal channel for rap vocals: preamp, 4-band EQ, FET + opto compressors, de-esser, output fader | first version |
+| [FlowVocalStrip](plugins/FlowVocalStrip) | Console-style vocal channel for rap vocals: preamp, gate/expander, 4-band EQ, FET + opto compressors with parallel mix, de-esser, output fader, soft clipper | first version |
 | [BusComp](plugins/BusComp) | VCA-style stereo bus compressor with stepped attack/release, auto release, sidechain HPF, oversampled output drive and parallel mix | first version |
 
 ### FlowVocalStrip
 
-Signal flow: **Preamp → EQ → FET → Opto → De-Esser → Output** (EQ can be moved after the
+Signal flow: **Preamp → Gate → EQ → FET → Opto (parallel mix) → De-Esser → Output → Clipper** (EQ can be moved after the
 dynamics with **POST**). Every section has an illuminated **IN** button with a click-free
 crossfade. The whole chain runs at 4x oversampling (61 samples latency, reported to the host).
 
 - **Preamp**: gain ±20 dB, phase, HPF (off / 40…200 Hz), drive with three characters:
   *Clean*, *Iron* (transformer: odd harmonics, more in the low end), *Tube* (mostly 2nd harmonic)
+- **Gate**: threshold, range (how far it closes, 0…80 dB), release 10 ms…2 s; gate with 6 dB
+  hysteresis and 30 ms hold, or **EXP** for a gentler 1:2 downward expander. Open = bit-transparent
 - **EQ**: low shelf, two parametric mids with Q, high shelf (±15 dB), console colour coding
 - **FET compressor**: fixed threshold driven by Input, attack 20 µs…800 µs, release 50 ms…1.1 s,
   ratio 4 / 8 / 12 / 20 and **Smash** (all-buttons mode: over-compression and extra bite)
 - **Opto leveler**: Peak Reduction and Gain; two-stage, program-dependent release with memory
 - **De-esser**: dynamic high shelf (only the band above the frequency is turned down),
   threshold, **LISTEN** solos the detected band
-- **Output** fader with LED meter
+- **Parallel**: **DYN MIX** blends FET + opto against their own input (0 % = dynamics out,
+  in phase, so no comb filtering)
+- **Output** fader with LED meter, then the **Clipper**: ceiling −12…0 dB and softness
+  (0 % hard, 100 % bends from about 10 dB below the ceiling); the fader drives into it.
+  It clips at the 4x rate, so it does not alias; downsampling lets peaks rise up to about
+  2 dB over the ceiling on dense, bright material (no hard limit after it, that would alias)
 - **GUI**: the blue *Flow* console look. Panel, knobs (filmstrips, 128 positions each),
   switches and fader cap are rendered in Blender, with wear: fine scratches, polished spots
   where hands grip the knobs and rest on the panel, grime along edges, worn silkscreen.

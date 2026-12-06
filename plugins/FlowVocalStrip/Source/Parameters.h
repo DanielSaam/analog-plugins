@@ -17,6 +17,13 @@ inline constexpr auto preHpf = "preHpf";
 inline constexpr auto preCharacter = "preChar";
 inline constexpr auto preDrive = "preDrive";
 
+// Gate (added in version 2)
+inline constexpr auto gateOn = "gateOn";
+inline constexpr auto gateThreshold = "gateThresh";
+inline constexpr auto gateRange = "gateRange";
+inline constexpr auto gateRelease = "gateRelease";
+inline constexpr auto gateExpander = "gateExp";
+
 // EQ
 inline constexpr auto eqOn = "eqOn";
 inline constexpr auto eqPost = "eqPost";
@@ -52,6 +59,10 @@ inline constexpr auto deListen = "deListen";
 
 // Output
 inline constexpr auto outGain = "outGain";
+inline constexpr auto dynMix = "dynMix";       // parallel mix of FET + Opto (version 2)
+inline constexpr auto clipOn = "clipOn";       // version 2
+inline constexpr auto clipCeiling = "clipCeil";
+inline constexpr auto clipSoft = "clipSoft";
 
 inline constexpr std::array hpfValuesHz { 0.0f, 40.0f, 60.0f, 80.0f, 100.0f, 120.0f, 150.0f, 200.0f };
 inline constexpr std::array fetRatioValues { 4.0f, 8.0f, 12.0f, 20.0f }; // index 4 = Smash
@@ -94,6 +105,17 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createLayout()
     layout.add (std::make_unique<AudioParameterChoice> (ParameterID { preCharacter, 1 }, "Character", StringArray { "Clean", "Iron", "Tube" }, 1));
     layout.add (std::make_unique<AudioParameterFloat> (ParameterID { preDrive, 1 }, "Drive", NormalisableRange<float> (0.0f, 100.0f, 1.0f), 20.0f, percent));
 
+    // Gate: version hint 2, these parameters came after the first release.
+    auto addBool2 = [&] (const char* id, const char* name, bool def)
+    { layout.add (std::make_unique<AudioParameterBool> (ParameterID { id, 2 }, name, def)); };
+    addBool2 (gateOn, "Gate On", false);
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { gateThreshold, 2 }, "Gate Threshold", NormalisableRange<float> (-80.0f, 0.0f, 0.1f), -45.0f, db));
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { gateRange, 2 }, "Gate Range", NormalisableRange<float> (0.0f, 80.0f, 0.1f), 20.0f,
+                                                       AudioParameterFloatAttributes().withLabel ("dB").withStringFromValueFunction ([] (float v, int)
+                                                                                                                                    { return String (v, 1) + " dB"; })));
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { gateRelease, 2 }, "Gate Release", logRange (10.0f, 2000.0f, 1.0f), 150.0f, msText));
+    addBool2 (gateExpander, "Gate Expander Mode", false);
+
     // EQ
     addBool (eqOn, "EQ On", true);
     addBool (eqPost, "EQ Post Dynamics", false);
@@ -131,6 +153,10 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createLayout()
 
     // Output
     layout.add (std::make_unique<AudioParameterFloat> (ParameterID { outGain, 1 }, "Output", NormalisableRange<float> (-24.0f, 12.0f, 0.1f), 0.0f, db));
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { dynMix, 2 }, "Parallel Mix", NormalisableRange<float> (0.0f, 100.0f, 1.0f), 100.0f, percent));
+    addBool2 (clipOn, "Clipper On", false);
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { clipCeiling, 2 }, "Clip Ceiling", NormalisableRange<float> (-12.0f, 0.0f, 0.1f), -1.0f, db));
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { clipSoft, 2 }, "Clip Softness", NormalisableRange<float> (0.0f, 100.0f, 1.0f), 50.0f, percent));
 
     return layout;
 }

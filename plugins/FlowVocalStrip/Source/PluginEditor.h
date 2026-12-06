@@ -21,7 +21,7 @@ public:
         which renders the panel to fit it. Call with the editor at its base size. */
     juce::var describeLayout() const;
 
-    static constexpr int baseWidth = 1100;
+    static constexpr int baseWidth = 1228;
     static constexpr int baseHeight = 660;
 
 private:
@@ -58,6 +58,7 @@ private:
     void drawKnobScale (juce::Graphics&, const Knob&, float scale) const;
     void rebuildLegendLayer (float physicalScale);
     std::vector<const Knob*> allKnobs() const;
+    std::vector<const Button*> allButtons() const;
 
     FlowVocalStripProcessor& processor;
     flow::gui::FlowLookAndFeel lookAndFeel;
@@ -72,6 +73,10 @@ private:
     // Preamp
     Knob preGain, preDrive, preCharacter, preHpf;
     Button preOn, prePhase;
+    // Gate
+    Knob gateThreshold, gateRange, gateRelease;
+    Button gateOn, gateExpander;
+    analog::gui::LedMeter gateMeter;
     // EQ
     Knob hfGain, hfFreq, hmfGain, hmfFreq, hmfQ, lmfGain, lmfFreq, lmfQ, lfGain, lfFreq;
     Button eqOn, eqPost;
@@ -88,7 +93,10 @@ private:
     Knob deFreq, deThreshold;
     Button deOn, deListen;
     analog::gui::LedMeter deMeter;
-    juce::Label deMeterLabel;
+    // Parallel mix and clipper
+    Knob dynMix, clipCeiling, clipSoft;
+    Button clipOn;
+    analog::gui::LedMeter clipMeter;
     // Output
     juce::Slider fader { juce::Slider::LinearVertical, juce::Slider::TextBoxBelow };
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> faderAttachment;
