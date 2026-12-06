@@ -18,7 +18,7 @@ under the maker **Flow**.
 | --- | --- |
 | [![FlowVocalStrip](docs/flowvocalstrip.png)](#flowvocalstrip) | [![BusComp](docs/buscomp.png)](#buscomp) |
 | [![EchoDeck](docs/echodeck.png)](#echodeck) | [![WaterVerb](docs/waterverb.png)](#waterverb) |
-| [![MasterStrip](docs/masterstrip.png)](#masterstrip) | |
+| [![MasterStrip](docs/masterstrip.png)](#masterstrip) | [![ReelDrive](docs/reeldrive.png)](#reeldrive) |
 
 ## Plugins
 
@@ -29,6 +29,7 @@ under the maker **Flow**.
 | [EchoDeck](plugins/EchoDeck) | Tape echo for vocal throws: tempo sync, tape saturation, wow & flutter, tone, ducking, ping-pong, self-oscillating feedback | 1.0 |
 | [WaterVerb](plugins/WaterVerb) | Plate and spring reverb for vocals: pre-delay, decay, damping, send EQ, driver saturation, motion, width, ducking | 1.0 |
 | [MasterStrip](plugins/MasterStrip) | Mastering strip for the end of the chain: input and tape, passive-style program EQ (L/R, mid or side), glue compressor, width and mono bass, true-peak limiter with clipper, LUFS / true-peak / correlation metering | 1.0 |
+| [ReelDrive](plugins/ReelDrive) | Tape machine for buses, drums, 808s and vocals: input drive, bias, three tape speeds with head bump and gap loss, auto gain, mix, two VU meters | 1.0 |
 
 ### FlowVocalStrip
 
@@ -146,6 +147,33 @@ illuminated **IN** switch (click-free). Tape and clipper run at 4x oversampling;
 - Typical targets: about −14 LUFS integrated and −1 dBTP for streaming; louder masters get turned down there
 - Mono and stereo
 
+![ReelDrive](docs/reeldrive.png)
+
+### ReelDrive
+
+Signal flow: **Input → record pre-emphasis → tape → playback de-emphasis → head bump / gap loss → Auto gain → Mix → Output**.
+The tape runs at 4x oversampling (61 samples latency, reported to the host).
+
+- **Input** −12…+24 dB: how hard the signal hits the tape. Calibrated like a machine: 0 VU = −18 dBFS,
+  where a 1 kHz tone has about 0.4 % THD; +12 dB above it about 3 %, +18 dB about 10 %. Mostly 3rd
+  harmonic with a little 2nd; peaks are rounded off, not clipped
+- Highs saturate before lows (record pre-emphasis, exactly undone on playback): cymbals, hi-hats and
+  sibilance soften first while kick and 808 stay round
+- **Bias**: *Under* is hotter and grittier (more distortion, more 2nd harmonic, a touch brighter),
+  *Over* is cleaner and darker (a high shelf down to −4 dB above 8 kHz); *Cal* in the middle
+- **Speed** 7.5 / 15 / 30 ips: sets the head bump (45 / 65 / 110 Hz), how early the highs saturate and the gap
+  loss (7.5 ips about −7 dB at 14 kHz, 30 ips open). Switching glides, it does not click
+- **Head Bump** 0…100 %: the low-end lift of the playback head, up to +4 dB at the speed's frequency, with
+  the small dip above it. 15 ips is the classic 808/kick setting, 30 ips tightens the low mids of a bus
+- **Auto** (on by default): turns the output down by what the input and the tape add, so a signal at
+  0 VU keeps its level at any input setting and you compare colour, not loudness
+- **Mix** (parallel tape, phase-aligned with the dry signal), **Output** ±12 dB
+- Two **VU meters** show the record level per channel; the lamp lights where the tape is driven hard
+  (−6 dBFS after the input, about +12 VU)
+- Starting points: drum bus input +6, 15 ips, bump 50 %; 808s input +9…+12, 15 ips, bump 70 %;
+  mix bus input 0…+3, 30 ips, bias slightly over; rap vocal input +3, 30 ips, mix 50 %
+- Mono and stereo
+
 ## Download and install (Windows)
 
 1. Open the [latest release](../../releases/latest) and download `FlowSuite-<version>-Windows-VST3.zip`.
@@ -194,7 +222,8 @@ Run the tests with `ctest --test-dir build -C Release --output-on-failure`
 ```
 shared/dsp/       plain C++ DSP blocks (no JUCE): TPT/ZDF state variable filter, console EQ,
                   compressor core, FET and opto compressors, de-esser, preamp, saturation,
-                  gate, soft clipper, VU ballistics.
+                  gate, soft clipper, VU ballistics, tape machine (saturation with emphasis,
+                  head bump, gap loss).
                   Unit-tested in tests/.
 shared/gui/       JUCE look and feel (console knobs, lit buttons, fader, tape strip),
                   needle, VU and LED meters.

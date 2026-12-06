@@ -8,7 +8,8 @@ add_executable(analog_dsp_tests
     VuBallisticsTests.cpp
     TapeDelayTests.cpp
     PlateReverbTests.cpp
-    MasteringTests.cpp)
+    MasteringTests.cpp
+    TapeMachineTests.cpp)
 
 target_link_libraries(analog_dsp_tests PRIVATE analog::dsp)
 

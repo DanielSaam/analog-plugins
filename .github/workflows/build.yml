@@ -101,6 +101,7 @@ jobs:
           xvfb-run -a ./build/tests/plugin/EchoDeckTests --snapshot echodeck.png
           xvfb-run -a ./build/tests/plugin/WaterVerbTests --snapshot waterverb.png
           xvfb-run -a ./build/tests/plugin/MasterStripTests --snapshot masterstrip.png
+          xvfb-run -a ./build/tests/plugin/ReelDriveTests --snapshot reeldrive.png
 
       - uses: actions/upload-artifact@v6
         with:

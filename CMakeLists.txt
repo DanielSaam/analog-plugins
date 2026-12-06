@@ -54,6 +54,7 @@ if(ANALOG_BUILD_PLUGINS)
     add_subdirectory(plugins/EchoDeck)
     add_subdirectory(plugins/WaterVerb)
     add_subdirectory(plugins/MasterStrip)
+    add_subdirectory(plugins/ReelDrive)
 endif()
 
 if(ANALOG_BUILD_TESTS)

@@ -72,3 +72,15 @@ add_dependencies(HostCheck MasterStrip_VST3)
 add_test(NAME MasterStrip_HostCheck
     COMMAND HostCheck "$<GENEX_EVAL:$<TARGET_PROPERTY:MasterStrip_VST3,JUCE_PLUGIN_ARTEFACT_FILE>>"
             Flow ${PROJECT_VERSION} 883b230e)
+
+# ReelDrive
+add_executable(ReelDriveTests ReelDriveTests.cpp)
+target_link_libraries(ReelDriveTests PRIVATE ReelDrive analog::dsp)
+target_include_directories(ReelDriveTests PRIVATE $<TARGET_PROPERTY:ReelDrive,INCLUDE_DIRECTORIES>)
+target_compile_definitions(ReelDriveTests PRIVATE $<TARGET_PROPERTY:ReelDrive,COMPILE_DEFINITIONS>)
+add_test(NAME ReelDriveTests COMMAND ReelDriveTests)
+
+add_dependencies(HostCheck ReelDrive_VST3)
+add_test(NAME ReelDrive_HostCheck
+    COMMAND HostCheck "$<GENEX_EVAL:$<TARGET_PROPERTY:ReelDrive_VST3,JUCE_PLUGIN_ARTEFACT_FILE>>"
+            Flow ${PROJECT_VERSION} 8d341310)
