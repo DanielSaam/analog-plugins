@@ -659,6 +659,8 @@ def render_panel(samples):
             needle_logo(to_world(title_end + 26, 35), 0.12, mat_paint_ice)
         elif THEME.get("logo") == "plate":
             plate_logo(to_world(title_end + 32, 33), 0.13, mat_paint_ice)
+        elif THEME.get("logo") == "ceiling":
+            ceiling_logo(to_world(title_end + 34, 33), 0.15, mat_paint_ice)
         text(THEME["tagline"], (*to_world(BASE_W - 26, 33), 0.001), 0.105, mat_paint, align="RIGHT")
     elif THEME:
         title = text(THEME["title"], (*to_world(24, 33), 0.001), 0.36, mat_paint, align="LEFT")
@@ -789,6 +791,41 @@ def plate_logo(centre, half_width, mat):
     # The driver in the middle of the plate.
     ring = [(cx + 0.03 * math.cos(math.radians(a)), cy + 0.03 * math.sin(math.radians(a))) for a in range(0, 361, 20)]
     stroke(ring, 0.006)
+
+
+def ceiling_logo(centre, half_width, mat):
+    """A waveform swelling up against a ceiling line, its peaks rounded off: the mark of
+    the mastering strip (true-peak limiter)."""
+    cx, cy = centre
+    def stroke(points, depth):
+        curve = bpy.data.curves.new("mark", type="CURVE")
+        curve.dimensions = "3D"
+        curve.bevel_depth = depth
+        curve.bevel_resolution = 2
+        spline = curve.splines.new("POLY")
+        spline.points.add(len(points) - 1)
+        for i, (px_, py_) in enumerate(points):
+            spline.points[i].co = (px_, py_, 0.002, 1)
+        obj = bpy.data.objects.new("mark", curve)
+        obj.scale = (1, 1, 0.15)
+        obj.data.materials.append(mat)
+        bpy.context.collection.objects.link(obj)
+    top = half_width * 0.46
+    # The ceiling, and two short ticks at its ends like a scale mark.
+    stroke([(cx - half_width, cy + top), (cx + half_width, cy + top)], 0.0085)
+    for sx in (-1, 1):
+        stroke([(cx + sx * half_width, cy + top), (cx + sx * half_width, cy + top - 0.022)], 0.006)
+    # The waveform: it grows from left to right and is held below the ceiling.
+    limit = top - 0.024
+    pts = []
+    n = 140
+    for i in range(n):
+        t = i / (n - 1)
+        x = cx - half_width * 0.92 + t * half_width * 1.84
+        raw = (0.25 + 1.6 * t) * limit * math.sin(t * 5.5 * 2 * math.pi)
+        y = limit * math.tanh(raw / limit)
+        pts.append((x, cy - 0.006 + y))
+    stroke(pts, 0.0065)
 
 
 def wave_logo(origin, width, amplitude, mat, strands=3):

@@ -55,3 +55,14 @@ add_test(NAME WaterVerbTests COMMAND WaterVerbTests)
 add_dependencies(HostCheck WaterVerb_VST3)
 add_test(NAME WaterVerb_HostCheck
     COMMAND HostCheck "$<GENEX_EVAL:$<TARGET_PROPERTY:WaterVerb_VST3,JUCE_PLUGIN_ARTEFACT_FILE>>")
+
+# MasterStrip
+add_executable(MasterStripTests MasterStripTests.cpp)
+target_link_libraries(MasterStripTests PRIVATE MasterStrip analog::dsp)
+target_include_directories(MasterStripTests PRIVATE $<TARGET_PROPERTY:MasterStrip,INCLUDE_DIRECTORIES>)
+target_compile_definitions(MasterStripTests PRIVATE $<TARGET_PROPERTY:MasterStrip,COMPILE_DEFINITIONS>)
+add_test(NAME MasterStripTests COMMAND MasterStripTests)
+
+add_dependencies(HostCheck MasterStrip_VST3)
+add_test(NAME MasterStrip_HostCheck
+    COMMAND HostCheck "$<GENEX_EVAL:$<TARGET_PROPERTY:MasterStrip_VST3,JUCE_PLUGIN_ARTEFACT_FILE>>")
