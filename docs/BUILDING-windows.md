@@ -36,8 +36,8 @@ Close and reopen PowerShell afterwards so `git` and `cmake` are on the `PATH`.
 ## 2. Get the code
 
 ```powershell
-git clone --recursive https://github.com/DanielSaam/analog-plugins
-cd analog-plugins
+git clone --recursive https://github.com/DanielSaam/flow-suite
+cd flow-suite
 ```
 
 `--recursive` also fetches JUCE (`libs/JUCE`). In an existing clone without it,
@@ -100,7 +100,7 @@ locks the file and the copy fails (or the DAW keeps using the old version).
 
 1. *Options → Settings → Plug-Ins* (Live 11: *Preferences*): turn on
    **Use VST3 Plug-In System Folders**, then click **Rescan**.
-2. In the browser: *Plug-Ins → VST3 → Analog Plugins → BusComp*, drag it onto a track.
+2. In the browser: *Plug-Ins → VST3 → Flow → BusComp*, drag it onto a track.
 
 ### What to check
 

@@ -106,3 +106,53 @@ jobs:
         with:
           name: gui-snapshots
           path: "*.png"
+
+  # A tag vX.Y.Z publishes a GitHub release with all plugins as one zip, once Windows
+  # (including pluginval) and the Linux tests are green.
+  release:
+    name: Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, linux]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Check that the tag matches the suite version
+        run: |
+          version=$(sed -n 's/^project(FlowSuite VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match project(FlowSuite VERSION $version) in CMakeLists.txt"
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: plugins-windows-vst3
+          path: FlowSuite/VST3
+
+      - name: Package
+        run: |
+          cp LICENSE.md FlowSuite/
+          cat > FlowSuite/INSTALL.txt <<TXT
+          Flow Suite $VERSION (VST3, Windows 64-bit)
+
+          1. Copy the .vst3 folders from the VST3 folder to
+             C:\Program Files\Common Files\VST3\\
+          2. Rescan plugins in your DAW:
+             FL Studio:    Options > Manage plugins > Find installed plugins
+             Ableton Live: Settings > Plug-Ins > Use VST3 Plug-In System Folders > Rescan
+          The plugins are listed under the maker "Flow".
+
+          Source code (AGPLv3): ${{ github.server_url }}/${{ github.repository }}/tree/$GITHUB_REF_NAME
+          TXT
+          zip -r "FlowSuite-$VERSION-Windows-VST3.zip" FlowSuite
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "FlowSuite-$VERSION-Windows-VST3.zip" \
+            --repo "$GITHUB_REPOSITORY" --title "Flow Suite $VERSION" --generate-notes

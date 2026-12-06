@@ -1,5 +1,9 @@
 // Minimal VST3 host smoke test: loads a built .vst3 the way a DAW does, processes
-// audio, saves state and opens the editor.  Usage: HostCheck path/to/Plugin.vst3
+// audio, saves state and opens the editor.
+// Usage: HostCheck path/to/Plugin.vst3 [manufacturer version uid]
+// With the optional arguments it also checks what the DAW sees: the maker ("Flow"), the
+// suite version, and the plugin's ID. The ID is how FL Studio and Ableton find the plugin
+// again in a saved session, so it must never change (see PLUGIN_CODE in the plugin's CMakeLists).
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -18,8 +22,8 @@ int fail (const char* what)
 
 int main (int argc, char** argv)
 {
-    if (argc != 2)
-        return fail ("usage: HostCheck <plugin.vst3>");
+    if (argc != 2 && argc != 5)
+        return fail ("usage: HostCheck <plugin.vst3> [manufacturer version uid]");
 
     juce::ScopedJuceInitialiser_GUI juceInit;
 
@@ -33,6 +37,18 @@ int main (int argc, char** argv)
     const auto& desc = *found.getFirst();
     std::printf ("found: %s by %s (%s), category %s\n", desc.name.toRawUTF8(), desc.manufacturerName.toRawUTF8(),
                  desc.version.toRawUTF8(), desc.category.toRawUTF8());
+    const auto uid = juce::String::toHexString (desc.uniqueId).paddedLeft ('0', 8);
+    std::printf ("uid: %s\n", uid.toRawUTF8());
+
+    if (argc == 5)
+    {
+        if (desc.manufacturerName != argv[2])
+            return fail ("unexpected manufacturer name");
+        if (desc.version != argv[3])
+            return fail ("version does not match the project version");
+        if (uid != juce::String (argv[4]).toLowerCase())
+            return fail ("plugin ID changed: saved sessions would no longer find this plugin");
+    }
 
     constexpr double fs = 48000.0;
     constexpr int blockSize = 512;
