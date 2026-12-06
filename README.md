@@ -19,6 +19,7 @@ under the maker **Flow**.
 | [![FlowVocalStrip](docs/flowvocalstrip.png)](#flowvocalstrip) | [![BusComp](docs/buscomp.png)](#buscomp) |
 | [![EchoDeck](docs/echodeck.png)](#echodeck) | [![WaterVerb](docs/waterverb.png)](#waterverb) |
 | [![MasterStrip](docs/masterstrip.png)](#masterstrip) | [![ReelDrive](docs/reeldrive.png)](#reeldrive) |
+| [![TwinTrack](docs/twintrack.png)](#twintrack) | |
 
 ## Plugins
 
@@ -30,6 +31,7 @@ under the maker **Flow**.
 | [WaterVerb](plugins/WaterVerb) | Plate and spring reverb for vocals: pre-delay, decay, damping, send EQ, driver saturation, motion, width, ducking | 1.0 |
 | [MasterStrip](plugins/MasterStrip) | Mastering strip for the end of the chain: input and tape, passive-style program EQ (L/R, mid or side), glue compressor, width and mono bass, true-peak limiter with clipper, LUFS / true-peak / correlation metering | 1.0 |
 | [ReelDrive](plugins/ReelDrive) | Tape machine for buses, drums, 808s and vocals: input drive, bias, three tape speeds with head bump and gap loss, auto gain, mix, two VU meters | 1.0 |
+| [TwinTrack](plugins/TwinTrack) | Vocal doubler for rap hooks, doubles and ad-libs: 2 or 4 artificial double-tracks with micro detune, timing offset and analog drift, stereo width, low/high cut on the doubles, mono check, presets | 1.0 |
 
 ### FlowVocalStrip
 
@@ -173,6 +175,30 @@ The tape runs at 4x oversampling (61 samples latency, reported to the host).
 - Starting points: drum bus input +6, 15 ips, bump 50 %; 808s input +9…+12, 15 ips, bump 70 %;
   mix bus input 0…+3, 30 ips, bias slightly over; rap vocal input +3, 30 ips, mix 50 %
 - Mono and stereo
+
+![TwinTrack](docs/twintrack.png)
+
+### TwinTrack
+
+Signal flow: **Lead (mono sum) → 2 or 4 doubles (detune, time, drift) → pan / width → low cut / high cut → Mix with the dry lead → Output → Mono check**.
+No latency: the lead passes untouched, only the doubles are delayed.
+
+- **Voices 2 / 4**: two doubles left and right, or four (two more, half-left and half-right, a little later and less detuned)
+- **Detune** 0…50 cents: each double sits that far off the lead, the left one lower, the right one higher. Measured to
+  within 1 cent. 5…10 ct is a tight double, 12…18 a wide hook, 25+ turns into a chorus
+- **Time** 12…60 ms: how late the doubles come. The second double runs a little earlier (85 %), the outer pair of four
+  later (130 / 160 %). The heads of the pitch shifter sweep around this time, so the doubles never sit at one fixed delay
+- **Drift** 0…100 %: each double moves on its own, slowly, like a second take: timing ±4 ms, pitch about ±5 cents, level
+  ±0.75 dB. 0 % is a static, machine-like double
+- **Low Cut** 20…500 Hz and **High Cut** 2…20 kHz (12 dB/oct) on the doubles only: keeps the low end and the sibilance on the lead
+- **Width**: 0 % puts every double in the middle (thicker, still mono), 100 % spreads them fully. The doubles carry the
+  lead's level at any width and voice count, and lose only 2…3 dB in a mono sum (they do not cancel)
+- **Mix**: up to 50 % the lead stays at full level while the doubles come up; above it the lead fades out. 100 % is the
+  doubles alone, to print them on their own track
+- **MONO** folds the output to mono, to check the hook on a phone speaker or a club system
+- Meters: the **doubles level** (VU, 0 VU = −18 dBFS) and the **output phase** (correlation: +1 mono, 0 wide, red below 0)
+- Presets: Tight Double, Wide Hook, Ad-Lib Spread, Stack Chorus, Subtle Width, Doubles Only
+- Mono, stereo, and mono in / stereo out (a mono vocal track comes out wide)
 
 ## Download and install (Windows)
 

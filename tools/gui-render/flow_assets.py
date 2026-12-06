@@ -663,6 +663,8 @@ def render_panel(samples):
             ceiling_logo(to_world(title_end + 34, 33), 0.15, mat_paint_ice)
         elif THEME.get("logo") == "reel":
             reel_logo(to_world(title_end + 30, 31), 0.11, mat_paint_ice)
+        elif THEME.get("logo") == "twin":
+            twin_logo(to_world(title_end + 34, 31), 0.10, mat_paint_ice)
         text(THEME["tagline"], (*to_world(BASE_W - 26, 33), 0.001), 0.105, mat_paint, align="RIGHT")
     elif THEME:
         title = text(THEME["title"], (*to_world(24, 33), 0.001), 0.36, mat_paint, align="LEFT")
@@ -860,6 +862,34 @@ def reel_logo(centre, radius, mat):
     stroke([(cx, cy - radius * 0.62), (head_x, head_y + 0.006), (head_x + radius * 0.55, head_y + radius * 0.22)], 0.0055)
     stroke(circle(radius * 0.25, head_x, head_y - radius * 0.25, 0, 181, 10), 0.0075)
     stroke([(head_x - radius * 0.25, head_y - radius * 0.25), (head_x + radius * 0.25, head_y - radius * 0.25)], 0.0075)
+
+
+def twin_logo(centre, radius, mat):
+    """Two overlapping rings, the second one a little offset and thinner, with the short
+    sine of a voice running through both: the mark of the vocal doubler (TwinTrack)."""
+    cx, cy = centre
+    def stroke(points, depth):
+        curve = bpy.data.curves.new("mark", type="CURVE")
+        curve.dimensions = "3D"
+        curve.bevel_depth = depth
+        curve.bevel_resolution = 2
+        spline = curve.splines.new("POLY")
+        spline.points.add(len(points) - 1)
+        for i, (px_, py_) in enumerate(points):
+            spline.points[i].co = (px_, py_, 0.002, 1)
+        obj = bpy.data.objects.new("mark", curve)
+        obj.scale = (1, 1, 0.15)
+        obj.data.materials.append(mat)
+        bpy.context.collection.objects.link(obj)
+    def circle(r, x, y, step=6):
+        return [(x + r * math.cos(math.radians(a)), y + r * math.sin(math.radians(a))) for a in range(0, 361, step)]
+    offset = radius * 0.62
+    stroke(circle(radius, cx - offset / 2, cy), 0.0085)
+    stroke(circle(radius, cx + offset / 2, cy), 0.0055)
+    n = 40
+    span = radius * 1.5
+    stroke([(cx - span / 2 + span * i / (n - 1),
+             cy + radius * 0.28 * math.sin(2 * math.pi * i / (n - 1))) for i in range(n)], 0.005)
 
 
 def wave_logo(origin, width, amplitude, mat, strands=3):
