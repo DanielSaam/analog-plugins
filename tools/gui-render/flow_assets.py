@@ -657,6 +657,8 @@ def render_panel(samples):
             reels_logo(to_world(title_end + 30, 31), 0.07, mat_paint_ice)
         elif THEME.get("logo") == "needle":
             needle_logo(to_world(title_end + 26, 35), 0.12, mat_paint_ice)
+        elif THEME.get("logo") == "plate":
+            plate_logo(to_world(title_end + 32, 33), 0.13, mat_paint_ice)
         text(THEME["tagline"], (*to_world(BASE_W - 26, 33), 0.001), 0.105, mat_paint, align="RIGHT")
     elif THEME:
         title = text(THEME["title"], (*to_world(24, 33), 0.001), 0.36, mat_paint, align="LEFT")
@@ -742,6 +744,51 @@ def reels_logo(centre, radius, mat):
     # The tape: off the bottom of both reels, down to the heads between them.
     head_y = cy - radius * 1.55
     stroke([(cx - gap, cy - radius), (cx - gap * 0.35, head_y), (cx + gap * 0.35, head_y), (cx + gap, cy - radius)], 0.006)
+
+
+def plate_logo(centre, half_width, mat):
+    """A reverb plate hung in its frame by four springs: the mark of the plate reverb."""
+    cx, cy = centre
+    def stroke(points, depth):
+        curve = bpy.data.curves.new("mark", type="CURVE")
+        curve.dimensions = "3D"
+        curve.bevel_depth = depth
+        curve.bevel_resolution = 2
+        spline = curve.splines.new("POLY")
+        spline.points.add(len(points) - 1)
+        for i, (px_, py_) in enumerate(points):
+            spline.points[i].co = (px_, py_, 0.002, 1)
+        obj = bpy.data.objects.new("mark", curve)
+        obj.scale = (1, 1, 0.15)
+        obj.data.materials.append(mat)
+        bpy.context.collection.objects.link(obj)
+    fw, fh = half_width, half_width * 0.72          # frame
+    pw, ph = half_width * 0.58, half_width * 0.36   # plate
+    def box_outline(w, h):
+        return [(cx - w, cy - h), (cx + w, cy - h), (cx + w, cy + h), (cx - w, cy + h), (cx - w, cy - h)]
+    stroke(box_outline(fw, fh), 0.0075)
+    stroke(box_outline(pw, ph), 0.0095)
+    # A spring from each corner of the plate to the frame: a small zigzag.
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            a = (cx + sx * pw, cy + sy * ph)
+            b = (cx + sx * fw, cy + sy * fh)
+            pts = [a]
+            n = 7
+            for i in range(1, n):
+                t = i / n
+                x = a[0] + (b[0] - a[0]) * t
+                y = a[1] + (b[1] - a[1]) * t
+                # perpendicular offset
+                dx, dy = b[0] - a[0], b[1] - a[1]
+                length = math.hypot(dx, dy)
+                off = (0.016 if i % 2 else -0.016)
+                pts.append((x - dy / length * off, y + dx / length * off))
+            pts.append(b)
+            stroke(pts, 0.004)
+    # The driver in the middle of the plate.
+    ring = [(cx + 0.03 * math.cos(math.radians(a)), cy + 0.03 * math.sin(math.radians(a))) for a in range(0, 361, 20)]
+    stroke(ring, 0.006)
 
 
 def wave_logo(origin, width, amplitude, mat, strands=3):

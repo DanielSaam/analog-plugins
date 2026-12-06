@@ -44,3 +44,14 @@ add_test(NAME EchoDeckTests COMMAND EchoDeckTests)
 add_dependencies(HostCheck EchoDeck_VST3)
 add_test(NAME EchoDeck_HostCheck
     COMMAND HostCheck "$<GENEX_EVAL:$<TARGET_PROPERTY:EchoDeck_VST3,JUCE_PLUGIN_ARTEFACT_FILE>>")
+
+# VerbTank
+add_executable(VerbTankTests VerbTankTests.cpp)
+target_link_libraries(VerbTankTests PRIVATE VerbTank analog::dsp)
+target_include_directories(VerbTankTests PRIVATE $<TARGET_PROPERTY:VerbTank,INCLUDE_DIRECTORIES>)
+target_compile_definitions(VerbTankTests PRIVATE $<TARGET_PROPERTY:VerbTank,COMPILE_DEFINITIONS>)
+add_test(NAME VerbTankTests COMMAND VerbTankTests)
+
+add_dependencies(HostCheck VerbTank_VST3)
+add_test(NAME VerbTank_HostCheck
+    COMMAND HostCheck "$<GENEX_EVAL:$<TARGET_PROPERTY:VerbTank_VST3,JUCE_PLUGIN_ARTEFACT_FILE>>")
