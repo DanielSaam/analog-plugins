@@ -16,17 +16,22 @@ const juce::Rectangle<int> preampArea { 14, 70, 484, 168 };
 const juce::Rectangle<int> eqArea { 14, 246, 484, 400 };
 const juce::Rectangle<int> fetArea { 506, 70, 238, 380 };
 const juce::Rectangle<int> optoArea { 752, 70, 210, 380 };
-const juce::Rectangle<int> deEssArea { 506, 458, 456, 188 };
-const juce::Rectangle<int> outputArea { 970, 70, 116, 576 };
+const juce::Rectangle<int> deEssArea { 506, 458, 206, 188 };
+const juce::Rectangle<int> gateArea { 720, 458, 242, 188 };
+const juce::Rectangle<int> parallelArea { 970, 70, 120, 196 };
+const juce::Rectangle<int> clipArea { 970, 274, 120, 372 };
+const juce::Rectangle<int> outputArea { 1098, 70, 116, 576 };
 constexpr int titleHeight = 26;
 } // namespace
 
 FlowVocalStripEditor::FlowVocalStripEditor (FlowVocalStripProcessor& proc)
     : AudioProcessorEditor (&proc),
       processor (proc),
+      gateMeter ([this] { return processor.getMeters().gateGr.load(); }, analog::gui::LedMeter::Mode::gainReduction, true),
       fetMeter ([this] { return processor.getMeters().fetGr.load(); }, 20.0f, "FET GR dB"),
       optoMeter ([this] { return processor.getMeters().optoGr.load(); }, 20.0f, "OPTO GR dB"),
-      deMeter ([this] { return processor.getMeters().deEssGr.load(); }, analog::gui::LedMeter::Mode::gainReduction, false),
+      deMeter ([this] { return processor.getMeters().deEssGr.load(); }, analog::gui::LedMeter::Mode::gainReduction, true),
+      clipMeter ([this] { return processor.getMeters().clipGr.load(); }, analog::gui::LedMeter::Mode::gainReduction, false),
       outMeter ([this] { return processor.getMeters().outputPeak.load(); }, analog::gui::LedMeter::Mode::level, true)
 {
     using namespace flow::params;
@@ -37,6 +42,8 @@ FlowVocalStripEditor::FlowVocalStripEditor (FlowVocalStripProcessor& proc)
     fetMeter.setStyle (analog::gui::NeedleMeter::Style::backlit());
     optoMeter.setStyle (analog::gui::NeedleMeter::Style::backlit());
     deMeter.setStyle (analog::gui::LedMeter::Style::lensLeds (fc::ice));
+    gateMeter.setStyle (analog::gui::LedMeter::Style::lensLeds (fc::ice));
+    clipMeter.setStyle (analog::gui::LedMeter::Style::lensLeds (c::lampRed));
     outMeter.setStyle (analog::gui::LedMeter::Style::lensLeds (fc::ice));
 
     // Scribble strip with the presets.
@@ -53,6 +60,14 @@ FlowVocalStripEditor::FlowVocalStripEditor (FlowVocalStripProcessor& proc)
     addKnob (preHpf, flow::params::preHpf, "HPF", c::capGrey, knobs::alu);
     addButton (preOn, flow::params::preOn, "IN", c::lampGreen);
     addButton (prePhase, flow::params::prePhase, juce::String::fromUTF8 ("\xc3\x98"), c::lampRed);
+
+    // Gate
+    addKnob (gateThreshold, flow::params::gateThreshold, "THRESH", c::capYellow, knobs::gold);
+    addKnob (gateRange, flow::params::gateRange, "RANGE", c::capBlack, knobs::black);
+    addKnob (gateRelease, flow::params::gateRelease, "RELEASE", c::capBlue, knobs::ice);
+    addButton (gateOn, flow::params::gateOn, "IN", c::lampGreen);
+    addButton (gateExpander, flow::params::gateExpander, "EXP", c::lampYellow);
+    addAndMakeVisible (gateMeter);
 
     // EQ: console colour coding per band.
     addKnob (hfGain, flow::params::hfGain, "GAIN", c::capRed, knobs::red);
@@ -100,9 +115,13 @@ FlowVocalStripEditor::FlowVocalStripEditor (FlowVocalStripProcessor& proc)
     addButton (deOn, flow::params::deOn, "IN", c::lampGreen);
     addButton (deListen, flow::params::deListen, "LISTEN", c::lampYellow);
     addAndMakeVisible (deMeter);
-    deMeterLabel.setText ("REDUCTION", juce::dontSendNotification);
-    deMeterLabel.setJustificationType (juce::Justification::centred);
-    deMeterLabel.setColour (juce::Label::textColourId, c::silkscreen.withAlpha (0.7f));
+
+    // Parallel mix of the dynamics, and the clipper after the fader.
+    addKnob (dynMix, flow::params::dynMix, "DYN MIX", c::capGrey, knobs::hero);
+    addKnob (clipCeiling, flow::params::clipCeiling, "CEILING", c::capRed, knobs::red);
+    addKnob (clipSoft, flow::params::clipSoft, "SOFTNESS", c::capBlack, knobs::black);
+    addButton (clipOn, flow::params::clipOn, "IN", c::lampGreen);
+    addAndMakeVisible (clipMeter);
 
     // Output fader
     fader.setColour (juce::Slider::textBoxTextColourId, c::text);
@@ -113,7 +132,8 @@ FlowVocalStripEditor::FlowVocalStripEditor (FlowVocalStripProcessor& proc)
     addAndMakeVisible (outMeter);
 
     sections = { { "PREAMP", preampArea }, { "EQUALISER", eqArea }, { "FET COMPRESSOR", fetArea },
-                 { "OPTO LEVELER", optoArea }, { "DE-ESSER", deEssArea }, { "OUTPUT", outputArea } };
+                 { "OPTO LEVELER", optoArea }, { "DE-ESSER", deEssArea }, { "GATE", gateArea },
+                 { "PARALLEL", parallelArea }, { "CLIPPER", clipArea }, { "OUTPUT", outputArea } };
 
     setResizable (true, true);
     setResizeLimits (baseWidth * 6 / 10, baseHeight * 6 / 10, baseWidth * 2, baseHeight * 2);
@@ -152,6 +172,8 @@ void FlowVocalStripEditor::addKnob (Knob& knob, const char* paramId, const juce:
     knob.label.setJustificationType (juce::Justification::centred);
     knob.label.setColour (juce::Label::textColourId, c::silkscreen.withAlpha (0.85f));
     // Not a child: the legend is printed on the panel (see drawLegends), the label only holds text and bounds.
+    // Visible means "print it" (a component is created invisible, which used to hide every legend).
+    knob.label.setVisible (true);
 
     knob.attachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (processor.getState(), paramId, knob.slider);
 
@@ -196,7 +218,7 @@ void FlowVocalStripEditor::resized()
     const auto titleButton = [&] (juce::Rectangle<int> base, int fromRight, int width)
     { return r ({ base.getRight() - fromRight - width, base.getY() + 4, width, titleHeight - 8 }); };
 
-    presetBox.setBounds (scaled (400, 16, 300, 32));
+    presetBox.setBounds (scaled (464, 16, 300, 32));
 
     // Preamp: four knobs and the IN / phase buttons.
     {
@@ -278,17 +300,49 @@ void FlowVocalStripEditor::resized()
         placeKnob (optoGain, body);
     }
 
+    // Vertical gain-reduction ladder at the right edge of a section body, under a "GR" legend.
+    const auto placeSideMeter = [this] (juce::Rectangle<int>& body, juce::Component& meter)
+    {
+        auto strip = body.removeFromRight (px (16.0f));
+        body.removeFromRight (px (4.0f));
+        meter.setBounds (strip.withTrimmedTop (px (18.0f)).withTrimmedBottom (px (14.0f)));
+    };
+
     // De-esser: two knobs, LED reduction meter, listen.
     {
         auto body = bodyOf (deEssArea);
         deOn.button.setBounds (titleButton (deEssArea, 8, 40));
         deListen.button.setBounds (titleButton (deEssArea, 56, 64));
-        placeKnob (deFreq, body.removeFromLeft (px (120.0f)));
-        placeKnob (deThreshold, body.removeFromLeft (px (120.0f)));
-        auto meterArea = body.reduced (px (14.0f), 0).withSizeKeepingCentre (body.getWidth() - px (28.0f), px (54.0f));
-        deMeterLabel.setFont (juce::FontOptions (10.5f * static_cast<float> (getWidth()) / baseWidth, juce::Font::bold));
-        deMeterLabel.setBounds (meterArea.removeFromTop (px (16.0f)));
-        deMeter.setBounds (meterArea.removeFromTop (px (18.0f)));
+        placeSideMeter (body, deMeter);
+        const int w = body.getWidth() / 2;
+        placeKnob (deFreq, body.removeFromLeft (w));
+        placeKnob (deThreshold, body);
+    }
+
+    // Gate: threshold, range, release, attenuation ladder.
+    {
+        auto body = bodyOf (gateArea);
+        gateOn.button.setBounds (titleButton (gateArea, 8, 40));
+        gateExpander.button.setBounds (titleButton (gateArea, 56, 52));
+        placeSideMeter (body, gateMeter);
+        const int w = body.getWidth() / 3;
+        for (auto* k : { &gateThreshold, &gateRange, &gateRelease })
+            placeKnob (*k, body.removeFromLeft (w));
+    }
+
+    // Parallel: one big mix knob.
+    placeKnob (dynMix, bodyOf (parallelArea));
+
+    // Clipper: ceiling, softness, clip LEDs.
+    {
+        auto body = bodyOf (clipArea);
+        clipOn.button.setBounds (titleButton (clipArea, 8, 40));
+        body.removeFromBottom (px (10.0f)); // clear of the plate screws
+        auto meterArea = body.removeFromBottom (px (40.0f));
+        clipMeter.setBounds (meterArea.withTrimmedTop (px (16.0f)).withSizeKeepingCentre (body.getWidth() - px (8.0f), px (18.0f)));
+        const int h = body.getHeight() / 2;
+        placeKnob (clipCeiling, body.removeFromTop (h));
+        placeKnob (clipSoft, body);
     }
 
     // Output: fader with scale and LED ladder.
@@ -308,8 +362,8 @@ void FlowVocalStripEditor::resized()
         comp.getProperties().set ("baseSize", juce::Array<juce::var> { juce::roundToInt (static_cast<float> (comp.getWidth()) / s),
                                                                        juce::roundToInt (static_cast<float> (comp.getHeight()) / s) });
     };
-    for (auto* b : { &preOn, &prePhase, &eqOn, &eqPost, &fetOn, &optoOn, &deOn, &deListen })
-        setBaseSize (b->button);
+    for (const auto* b : allButtons())
+        setBaseSize (const_cast<juce::TextButton&> (b->button));
     setBaseSize (fader);
 
     legendLayerScale = 0.0f;
@@ -358,7 +412,13 @@ std::vector<const FlowVocalStripEditor::Knob*> FlowVocalStripEditor::allKnobs() 
 {
     return { &preGain, &preDrive, &preCharacter, &preHpf, &hfGain, &hfFreq, &hmfGain, &hmfFreq, &hmfQ, &lmfGain,
              &lmfFreq, &lmfQ, &lfGain, &lfFreq, &fetInput, &fetOutput, &fetRatio, &fetAttack, &fetRelease,
-             &optoPeak, &optoGain, &deFreq, &deThreshold };
+             &optoPeak, &optoGain, &deFreq, &deThreshold, &gateThreshold, &gateRange, &gateRelease,
+             &dynMix, &clipCeiling, &clipSoft };
+}
+
+std::vector<const FlowVocalStripEditor::Button*> FlowVocalStripEditor::allButtons() const
+{
+    return { &preOn, &prePhase, &eqOn, &eqPost, &fetOn, &optoOn, &deOn, &deListen, &gateOn, &gateExpander, &clipOn };
 }
 
 // Painted scale around a knob: one tick per step for stepped knobs, otherwise
@@ -432,7 +492,23 @@ void FlowVocalStripEditor::drawLegends (juce::Graphics& g, float s) const
     g.setFont (font (10.5f));
     g.drawText ("PHASE", prePhase.button.getBounds().toFloat().translated (0.0f, -20.0f * s).withHeight (14.0f * s).expanded (10.0f * s, 0.0f),
                 juce::Justification::centred);
-    g.drawText (deMeterLabel.getText(), deMeterLabel.getBounds().toFloat(), juce::Justification::centred);
+    for (const auto* meter : { &deMeter, &gateMeter })
+        g.drawText ("GR", meter->getBounds().toFloat().withY (static_cast<float> (meter->getY()) - 16.0f * s).withHeight (14.0f * s).expanded (8.0f * s, 0.0f),
+                    juce::Justification::centred);
+    g.drawText ("CLIP", clipMeter.getBounds().toFloat().translated (0.0f, -16.0f * s).withHeight (14.0f * s), juce::Justification::centred);
+
+    // Ends of the parallel mix scale.
+    {
+        const auto layout = const_cast<flow::gui::FlowLookAndFeel&> (lookAndFeel).getSliderLayout (const_cast<juce::Slider&> (dynMix.slider));
+        const auto k = flow::gui::KnobGeometry::of (layout.sliderBounds.toFloat() + dynMix.slider.getPosition().toFloat());
+        g.setFont (font (9.0f));
+        const float r = k.radius + k.outer * 0.34f;
+        for (const auto& [text, angle] : { std::pair { "DRY", flow::gui::KnobGeometry::startAngle }, std::pair { "WET", flow::gui::KnobGeometry::endAngle } })
+        {
+            const auto at = k.centre.getPointOnCircumference (r, angle);
+            g.drawText (text, juce::Rectangle<float> (30.0f * s, 12.0f * s).withCentre (at.translated (0.0f, 6.0f * s)), juce::Justification::centred);
+        }
+    }
 
     // Fader dB scale.
     g.setFont (font (10.0f));
@@ -534,7 +610,7 @@ juce::var FlowVocalStripEditor::describeLayout() const
     root->setProperty ("knobFrameRatio", flow::gui::KnobGeometry::frameRatio);
 
     juce::Array<juce::var> buttonList;
-    for (const auto* b : { &preOn, &prePhase, &eqOn, &eqPost, &fetOn, &optoOn, &deOn, &deListen })
+    for (const auto* b : allButtons())
     {
         auto* o = new juce::DynamicObject();
         o->setProperty ("id", b->button.getComponentID());
@@ -545,7 +621,8 @@ juce::var FlowVocalStripEditor::describeLayout() const
     root->setProperty ("buttonMargin", flow::gui::FlowLookAndFeel::buttonMargin);
 
     root->setProperty ("needleMeters", juce::Array<juce::var> { rectVar (fetMeter.getBounds()), rectVar (optoMeter.getBounds()) });
-    root->setProperty ("ledMeters", juce::Array<juce::var> { rectVar (deMeter.getBounds()), rectVar (outMeter.getBounds()) });
+    root->setProperty ("ledMeters", juce::Array<juce::var> { rectVar (deMeter.getBounds()), rectVar (gateMeter.getBounds()),
+                                                             rectVar (clipMeter.getBounds()), rectVar (outMeter.getBounds()) });
 
     auto* f = new juce::DynamicObject();
     f->setProperty ("rect", rectVar (fader.getBounds()));

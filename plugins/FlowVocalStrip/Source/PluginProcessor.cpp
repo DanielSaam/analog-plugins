@@ -28,6 +28,8 @@ FlowVocalStripProcessor::FlowVocalStripProcessor()
 
     p.preOn = get (preOn); p.preGain = get (preGain); p.prePhase = get (prePhase);
     p.preHpf = get (preHpf); p.preCharacter = get (preCharacter); p.preDrive = get (preDrive);
+    p.gateOn = get (gateOn); p.gateThreshold = get (gateThreshold); p.gateRange = get (gateRange);
+    p.gateRelease = get (gateRelease); p.gateExpander = get (gateExpander);
     p.eqOn = get (eqOn); p.eqPost = get (eqPost);
     p.lfGain = get (lfGain); p.lfFreq = get (lfFreq);
     p.lmfGain = get (lmfGain); p.lmfFreq = get (lmfFreq); p.lmfQ = get (lmfQ);
@@ -37,7 +39,8 @@ FlowVocalStripProcessor::FlowVocalStripProcessor()
     p.fetAttack = get (fetAttack); p.fetRelease = get (fetRelease); p.fetRatio = get (fetRatio);
     p.optoOn = get (optoOn); p.optoPeak = get (optoPeak); p.optoGain = get (optoGain);
     p.deOn = get (deOn); p.deFreq = get (deFreq); p.deThreshold = get (deThreshold); p.deListen = get (deListen);
-    p.outGain = get (outGain);
+    p.outGain = get (outGain); p.dynMix = get (dynMix);
+    p.clipOn = get (clipOn); p.clipCeiling = get (clipCeiling); p.clipSoft = get (clipSoft);
 }
 
 bool FlowVocalStripProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
@@ -63,19 +66,22 @@ void FlowVocalStripProcessor::prepareToPlay (double sampleRate, int samplesPerBl
 
     updateSettings();
     preamp.prepare (osRate);
+    gate.prepare (osRate);
+    clipper.prepare (osRate);
     eq.prepare (osRate);
     fet.prepare (osRate);
     opto.prepare (osRate);
     deEsser.prepare (osRate);
 
-    for (auto* s : { &preMix, &eqMix, &fetMix, &optoMix, &deMix })
+    for (auto* s : { &preMix, &gateMix, &eqMix, &fetMix, &optoMix, &deMix, &clipMix, &parallelMix })
         s->prepare (osRate, moduleFadeMs);
     outputGain.prepare (osRate, 20.0f);
     eqMoveStep = static_cast<float> (1000.0 / (eqMoveFadeMs * osRate));
 
     updateSettings();
-    for (auto* s : { &preMix, &eqMix, &fetMix, &optoMix, &deMix, &outputGain })
+    for (auto* s : { &preMix, &gateMix, &eqMix, &fetMix, &optoMix, &deMix, &clipMix, &parallelMix, &outputGain })
         s->snapToTarget();
+    gate.reset();
 
     eqPostActive = isOn (p.eqPost);
     eqMovePosition = 1.0f;
@@ -95,6 +101,9 @@ void FlowVocalStripProcessor::updateSettings()
     pre.character = static_cast<analog::dsp::Preamp::Character> (juce::jlimit (0, 2, index (p.preCharacter)));
     pre.drive = p.preDrive->load() * 0.01f;
     preamp.setSettings (pre);
+
+    gate.setSettings ({ p.gateThreshold->load(), p.gateRange->load(), p.gateRelease->load(), isOn (p.gateExpander) });
+    clipper.setSettings ({ p.clipCeiling->load(), p.clipSoft->load() * 0.01f });
 
     analog::dsp::ConsoleEq::Settings e;
     e[analog::dsp::ConsoleEq::lf] = { p.lfFreq->load(), p.lfGain->load(), 0.7071f };
@@ -117,6 +126,9 @@ void FlowVocalStripProcessor::updateSettings()
     deEsser.setSettings ({ p.deFreq->load(), p.deThreshold->load(), isOn (p.deListen) });
 
     preMix.setTarget (isOn (p.preOn) ? 1.0f : 0.0f);
+    gateMix.setTarget (isOn (p.gateOn) ? 1.0f : 0.0f);
+    clipMix.setTarget (isOn (p.clipOn) ? 1.0f : 0.0f);
+    parallelMix.setTarget (juce::jlimit (0.0f, 1.0f, p.dynMix->load() * 0.01f));
     eqMix.setTarget (isOn (p.eqOn) ? 1.0f : 0.0f);
     fetMix.setTarget (isOn (p.fetOn) ? 1.0f : 0.0f);
     optoMix.setTarget (isOn (p.optoOn) ? 1.0f : 0.0f);
@@ -159,10 +171,23 @@ void FlowVocalStripProcessor::processFrame (float* frame, int numChannels) noexc
         blend (frame, wet, w);
     }
 
+    // Gate
+    {
+        const float w = gateMix.next();
+        std::copy (frame, frame + numChannels, wet);
+        const float gr = gate.processFrame (wet, numChannels);
+        blend (frame, wet, w);
+        blockGateGr = juce::jmax (blockGateGr, w * gr);
+    }
+
     eq.tick();
     eqMix.next();
     if (! eqPostActive)
         processEq (frame, numChannels);
+
+    // Dynamics, mixed in parallel with their own input.
+    float dry[2] {};
+    std::copy (frame, frame + numChannels, dry);
 
     // FET
     {
@@ -180,6 +205,12 @@ void FlowVocalStripProcessor::processFrame (float* frame, int numChannels) noexc
         const float gr = opto.processFrame (wet, numChannels);
         blend (frame, wet, w);
         blockOptoGr = juce::jmax (blockOptoGr, w * gr);
+    }
+
+    {
+        const float m = parallelMix.next();
+        for (int ch = 0; ch < numChannels; ++ch)
+            frame[ch] = dry[ch] + m * (frame[ch] - dry[ch]);
     }
 
     if (eqPostActive)
@@ -217,6 +248,15 @@ void FlowVocalStripProcessor::processFrame (float* frame, int numChannels) noexc
     const float out = outputGain.next() * fade;
     for (int ch = 0; ch < numChannels; ++ch)
         frame[ch] *= out;
+
+    // Clipper after the fader, so the fader drives into it.
+    {
+        const float w = clipMix.next();
+        std::copy (frame, frame + numChannels, wet);
+        const float gr = clipper.processFrame (wet, numChannels);
+        blend (frame, wet, w);
+        blockClipGr = juce::jmax (blockClipGr, w * gr);
+    }
 }
 
 void FlowVocalStripProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
@@ -236,7 +276,7 @@ void FlowVocalStripProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
     for (int ch = 0; ch < numChannels; ++ch)
         inPeak = juce::jmax (inPeak, buffer.getMagnitude (ch, 0, buffer.getNumSamples()));
 
-    blockFetGr = blockOptoGr = blockDeGr = 0.0f;
+    blockFetGr = blockOptoGr = blockDeGr = blockGateGr = blockClipGr = 0.0f;
 
     // Hosts may send more samples than announced: process in chunks.
     for (int start = 0; start < buffer.getNumSamples(); start += maxBlockSize)
@@ -273,6 +313,8 @@ void FlowVocalStripProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
     storePeak (meters.fetGr, blockFetGr);
     storePeak (meters.optoGr, blockOptoGr);
     storePeak (meters.deEssGr, blockDeGr);
+    storePeak (meters.gateGr, blockGateGr);
+    storePeak (meters.clipGr, blockClipGr);
 }
 
 int FlowVocalStripProcessor::getNumPrograms()

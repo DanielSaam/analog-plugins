@@ -198,7 +198,7 @@ void runAllTests()
         auto audio = sineBuffer (2, 48000 * 3, 150.0, 0.4f);
         juce::MidiBuffer midi;
 
-        const char* toggles[] { eqPost, eqOn, fetOn, optoOn, preOn, deOn, eqPost };
+        const char* toggles[] { eqPost, eqOn, fetOn, optoOn, preOn, deOn, eqPost, gateOn, clipOn, gateOn, clipOn };
         struct Event { const char* id; int sample; };
         std::vector<Event> events;
 
@@ -224,6 +224,128 @@ void runAllTests()
             std::printf ("    %-8s curvature %.5f (steady %.5f)\n", e.id, static_cast<double> (around), static_cast<double> (reference));
             check (around < 4.0f * reference + 1.0e-4f, juce::String ("click when switching ") + e.id);
         }
+    });
+
+    runTest ("Gate: quiet input drops by the range, loud input passes untouched", []
+    {
+        auto p = makeProcessor();
+        allModulesOut (*p);
+        setParam (*p, gateOn, 1.0f);
+        setParam (*p, gateThreshold, -40.0f);
+        setParam (*p, gateRange, 30.0f);
+        setParam (*p, gateRelease, 50.0f);
+        p->prepareToPlay (fs, 512);
+
+        auto quiet = sineBuffer (2, 48000, 300.0, analog::dsp::dbToGain (-55.0f));
+        render (*p, quiet, 512);
+        const double quietDb = analog::dsp::gainToDb (quiet.getMagnitude (0, 24000, 24000)) + 55.0;
+
+        const auto loudIn = sineBuffer (2, 48000, 300.0, 0.3f);
+        auto loud = loudIn;
+        render (*p, loud, 512);
+        const double nd = nullDb (loudIn, loud, p->getLatencySamples(), 24000);
+        std::printf ("    quiet %.1f dB (range 30), loud null %.1f dB, meter %.1f dB\n", quietDb, nd,
+                     static_cast<double> (p->getMeters().gateGr.load()));
+        check (std::abs (quietDb + 30.0) < 0.5, "closed gate must attenuate by the range");
+        check (nd < -60.0, "open gate must be transparent");
+    });
+
+    runTest ("Parallel mix: 0 % nulls against the dynamics switched out, 50 % sits in between", []
+    {
+        auto run = [] (bool dynamicsIn, float mix)
+        {
+            auto p = makeProcessor();
+            allModulesOut (*p);
+            setParam (*p, fetOn, dynamicsIn ? 1.0f : 0.0f);
+            setParam (*p, optoOn, dynamicsIn ? 1.0f : 0.0f);
+            setParam (*p, fetInput, 12.0f);
+            setParam (*p, dynMix, mix);
+            p->prepareToPlay (fs, 512);
+            auto audio = vocalLike (96000);
+            render (*p, audio, 512);
+            return audio;
+        };
+
+        const auto off = run (false, 100.0f);
+        const auto dry = run (true, 0.0f);
+        const auto half = run (true, 50.0f);
+        const auto wet = run (true, 100.0f);
+
+        float diff = 0.0f;
+        for (int i = 48000; i < 96000; ++i)
+            diff = juce::jmax (diff, std::abs (dry.getSample (0, i) - off.getSample (0, i)));
+        const double nd = analog::dsp::gainToDb (diff / off.getMagnitude (0, 48000, 48000), -200.0f);
+
+        // Dry and wet are in phase (gain only), so the 50 % mix lies between them.
+        const double rDry = dry.getRMSLevel (0, 48000, 48000), rHalf = half.getRMSLevel (0, 48000, 48000),
+                     rWet = wet.getRMSLevel (0, 48000, 48000);
+        std::printf ("    0 %% null %.1f dB; RMS dry %.3f, 50 %% %.3f, wet %.3f\n", nd, rDry, rHalf, rWet);
+        check (nd < -80.0, "0 % mix must equal the dynamics switched out");
+        check (rHalf > juce::jmin (rDry, rWet) && rHalf < juce::jmax (rDry, rWet), "50 % mix must lie between dry and wet");
+        check (std::abs (rHalf - 0.5 * (rDry + rWet)) < 0.1 * (rDry + rWet), "50 % mix should be close to the average");
+    });
+
+    runTest ("Clipper: a hot signal stays at the ceiling, the meter shows the clipping", []
+    {
+        auto p = makeProcessor();
+        allModulesOut (*p);
+        setParam (*p, clipOn, 1.0f);
+        setParam (*p, clipCeiling, -3.0f);
+        setParam (*p, clipSoft, 50.0f);
+        setParam (*p, outGain, 6.0f);
+        p->prepareToPlay (fs, 512);
+
+        auto audio = vocalLike (96000);
+        const float inPeak = audio.getMagnitude (0, 48000, 48000);
+        render (*p, audio, 512);
+        const double outPeakDb = analog::dsp::gainToDb (audio.getMagnitude (0, 48000, 48000));
+        std::printf ("    in peak %.1f dBFS (+6 dB fader), out peak %.2f dBFS, ceiling -3, meter %.1f dB\n",
+                     static_cast<double> (analog::dsp::gainToDb (inPeak)), outPeakDb, static_cast<double> (p->getMeters().clipGr.load()));
+        // The ceiling holds at the oversampled rate. Downsampling removes the harmonics
+        // above Nyquist, so peaks rise a little again; no hard limit at the base rate,
+        // that would alias (see the next test).
+        check (outPeakDb < -3.0 + 2.0, "output must stay near the ceiling");
+        check (outPeakDb > -4.0, "output should reach the ceiling");
+        check (p->getMeters().clipGr.load() > 1.0f, "clip meter must show the clipping");
+    });
+
+    runTest ("Clipper: oversampled, so a clipped 7 kHz sine shows no aliasing", []
+    {
+        auto p = makeProcessor();
+        allModulesOut (*p);
+        setParam (*p, clipOn, 1.0f);
+        setParam (*p, clipCeiling, -6.0f);
+        setParam (*p, clipSoft, 50.0f);
+        p->prepareToPlay (fs, 512);
+
+        auto audio = sineBuffer (2, 48000, 7000.0, 1.0f); // 6 dB into the clipper
+        render (*p, audio, 512);
+
+        std::vector<float> y (24000);
+        for (int i = 0; i < 24000; ++i)
+            y[static_cast<size_t> (i)] = audio.getSample (0, 24000 + i);
+
+        auto amp = [&] (double f)
+        {
+            double re = 0.0, im = 0.0, wsum = 0.0;
+            for (int i = 0; i < 24000; ++i)
+            {
+                const double w = 0.5 - 0.5 * std::cos (2.0 * analog::dsp::pi * i / 23999.0);
+                re += w * y[static_cast<size_t> (i)] * std::cos (2.0 * analog::dsp::pi * f * i / fs);
+                im -= w * y[static_cast<size_t> (i)] * std::sin (2.0 * analog::dsp::pi * f * i / fs);
+                wsum += w;
+            }
+            return 2.0 * std::sqrt (re * re + im * im) / wsum;
+        };
+
+        const double fundamental = amp (7000.0);
+        const double h3 = 20.0 * std::log10 (amp (21000.0) / fundamental);
+        // 5th (35 kHz) and 7th (49 kHz) harmonics would fold to 13 kHz and 1 kHz.
+        const double alias5 = 20.0 * std::log10 (amp (13000.0) / fundamental);
+        const double alias7 = 20.0 * std::log10 (amp (1000.0) / fundamental);
+        std::printf ("    H3 %.1f dB, aliases at 13 kHz %.1f dB, 1 kHz %.1f dB\n", h3, alias5, alias7);
+        check (h3 > -40.0, "the clipper must actually clip (3rd harmonic)");
+        check (alias5 < -70.0 && alias7 < -70.0, "aliasing products must stay far down");
     });
 
     runTest ("De-esser listen solos the sibilance band", []
