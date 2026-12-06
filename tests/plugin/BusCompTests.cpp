@@ -227,6 +227,27 @@ void runAllTests()
             check (std::abs (va - vb) < 1.0e-6f, "parameter " + withId->paramID + " not restored");
         }
     });
+
+    runTest ("Restoring a state overrides in-between values a host set (pluginval state restoration)", []
+    {
+        auto p = makeProcessor();
+        juce::MemoryBlock blob;
+        p->getStateInformation (blob);
+
+        // A host may send any normalised value, also between the steps of a bool or choice.
+        for (auto* param : p->getParameters())
+        {
+            auto* withId = dynamic_cast<juce::AudioProcessorParameterWithID*> (param);
+            const float original = param->getValue();
+            for (float offset : { 0.13f, -0.13f, 0.02f, -0.02f, 0.45f, -0.45f })
+            {
+                param->setValue (juce::jlimit (0.0f, 1.0f, original + offset));
+                p->setStateInformation (blob.getData(), static_cast<int> (blob.getSize()));
+                check (std::abs (param->getValue() - original) < 1.0e-4f,
+                       "parameter " + withId->paramID + " not restored after an in-between value");
+            }
+        }
+    });
 }
 
 bool writeSnapshot (const juce::File& file)

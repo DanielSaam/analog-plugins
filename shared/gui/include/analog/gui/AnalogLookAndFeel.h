@@ -24,6 +24,20 @@ inline const juce::Colour capBlue { 0xff2f6fb5 };
 inline const juce::Colour capGrey { 0xff8a8d92 };
 inline const juce::Colour capBlack { 0xff2a2b2f };
 inline const juce::Colour capCream { 0xffe5dcc3 };
+inline const juce::Colour capGreen { 0xff3f8a4c };
+inline const juce::Colour capBrown { 0xff7a5136 };
+inline const juce::Colour capYellow { 0xffd9a82e };
+
+// Console section panels and lamps.
+inline const juce::Colour sectionFill { 0xff2f3236 };
+inline const juce::Colour sectionEdge { 0xff17181b };
+inline const juce::Colour silkscreen { 0xffefe9dc };
+inline const juce::Colour lampRed { 0xffff4a3d };
+inline const juce::Colour lampGreen { 0xff52e06a };
+inline const juce::Colour lampYellow { 0xffffc93d };
+inline const juce::Colour lampOff { 0xff3b3d41 };
+inline const juce::Colour tape { 0xffe9e1cc };
+inline const juce::Colour marker { 0xff1d2a4f };
 } // namespace colours
 
 class AnalogLookAndFeel : public juce::LookAndFeel_V4
@@ -79,6 +93,129 @@ public:
         g.drawLine (juce::Line<float> (centre.getPointOnCircumference (knobRadius * 0.25f, angle),
                                        centre.getPointOnCircumference (knobRadius * 0.95f, angle)),
                     juce::jmax (2.0f, knobRadius * 0.08f));
+    }
+
+    // Square illuminated console push button. The lamp colour is buttonOnColourId.
+    void drawButtonBackground (juce::Graphics& g, juce::Button& button, const juce::Colour&,
+                               bool isHighlighted, bool isDown) override
+    {
+        auto r = button.getLocalBounds().toFloat().reduced (1.5f);
+        const bool on = button.getToggleState();
+        const auto lamp = button.findColour (juce::TextButton::buttonOnColourId);
+
+        // Bezel.
+        g.setColour (juce::Colours::black.withAlpha (0.7f));
+        g.fillRoundedRectangle (r.translated (0.0f, 1.5f), 3.0f);
+        g.setColour (juce::Colour (0xff121315));
+        g.fillRoundedRectangle (r, 3.0f);
+
+        // Lens.
+        auto lens = r.reduced (2.5f);
+        if (on)
+        {
+            g.setColour (lamp.withAlpha (0.35f));
+            g.fillRoundedRectangle (lens.expanded (2.0f), 4.0f); // glow
+            juce::ColourGradient lit (lamp.brighter (0.5f), lens.getCentreX(), lens.getY(),
+                                      lamp.darker (0.3f), lens.getCentreX(), lens.getBottom(), false);
+            g.setGradientFill (lit);
+        }
+        else
+        {
+            juce::ColourGradient dark (colours::lampOff.brighter (0.15f), lens.getCentreX(), lens.getY(),
+                                       colours::lampOff.darker (0.4f), lens.getCentreX(), lens.getBottom(), false);
+            g.setGradientFill (dark);
+        }
+        g.fillRoundedRectangle (lens, 2.0f);
+
+        if (isHighlighted || isDown)
+        {
+            g.setColour (juce::Colours::white.withAlpha (isDown ? 0.18f : 0.08f));
+            g.fillRoundedRectangle (lens, 2.0f);
+        }
+    }
+
+    void drawButtonText (juce::Graphics& g, juce::TextButton& button, bool, bool) override
+    {
+        const bool on = button.getToggleState();
+        g.setColour (on ? juce::Colour (0xff1a1a1a) : colours::silkscreen.withAlpha (0.75f));
+        g.setFont (juce::FontOptions (juce::jmin (11.5f, static_cast<float> (button.getHeight()) * 0.5f), juce::Font::bold));
+        g.drawText (button.getButtonText(), button.getLocalBounds(), juce::Justification::centred);
+    }
+
+    // Long-throw console fader.
+    void drawLinearSlider (juce::Graphics& g, int x, int y, int width, int height, float sliderPos, float, float,
+                           juce::Slider::SliderStyle style, juce::Slider& slider) override
+    {
+        if (style != juce::Slider::LinearVertical)
+        {
+            LookAndFeel_V4::drawLinearSlider (g, x, y, width, height, sliderPos, 0.0f, 0.0f, style, slider);
+            return;
+        }
+
+        const auto bounds = juce::Rectangle<int> (x, y, width, height).toFloat();
+        const float cx = bounds.getCentreX();
+
+        // Slot.
+        auto slot = juce::Rectangle<float> (5.0f, bounds.getHeight() + 10.0f).withCentre ({ cx, bounds.getCentreY() });
+        g.setColour (juce::Colours::black);
+        g.fillRoundedRectangle (slot, 2.5f);
+        g.setColour (juce::Colours::white.withAlpha (0.07f));
+        g.drawRoundedRectangle (slot.expanded (1.0f), 3.0f, 1.0f);
+
+        // Cap.
+        const float capW = juce::jmin (bounds.getWidth() * 0.9f, 46.0f);
+        const float capH = capW * 1.35f;
+        auto cap = juce::Rectangle<float> (capW, capH).withCentre ({ cx, sliderPos });
+
+        g.setColour (juce::Colours::black.withAlpha (0.5f));
+        g.fillRoundedRectangle (cap.translated (0.0f, 3.0f), 4.0f);
+
+        juce::ColourGradient body (juce::Colour (0xff4a4d52), cap.getX(), cap.getY(), juce::Colour (0xff1d1e21), cap.getX(), cap.getBottom(), false);
+        body.addColour (0.48, juce::Colour (0xff2a2c30));
+        body.addColour (0.52, juce::Colour (0xff55585e));
+        g.setGradientFill (body);
+        g.fillRoundedRectangle (cap, 4.0f);
+
+        // Grip ridges and the white index line.
+        g.setColour (juce::Colours::black.withAlpha (0.5f));
+        for (float t : { 0.18f, 0.30f, 0.70f, 0.82f })
+            g.drawHorizontalLine (juce::roundToInt (cap.getY() + t * capH), cap.getX() + 4.0f, cap.getRight() - 4.0f);
+        g.setColour (juce::Colours::white.withAlpha (slider.isEnabled() ? 0.95f : 0.4f));
+        g.fillRect (juce::Rectangle<float> (cap.getWidth() - 6.0f, 2.0f).withCentre (cap.getCentre()));
+    }
+
+    int getSliderThumbRadius (juce::Slider& slider) override
+    {
+        if (slider.getSliderStyle() == juce::Slider::LinearVertical)
+            return juce::roundToInt (juce::jmin (static_cast<float> (slider.getWidth()) * 0.9f, 46.0f) * 1.35f * 0.5f);
+        return LookAndFeel_V4::getSliderThumbRadius (slider);
+    }
+
+    // Combo box drawn as a strip of console tape with marker-pen text.
+    void drawComboBox (juce::Graphics& g, int width, int height, bool, int, int, int, int, juce::ComboBox&) override
+    {
+        auto r = juce::Rectangle<int> (width, height).toFloat().reduced (1.0f);
+        g.setColour (juce::Colours::black.withAlpha (0.35f));
+        g.fillRect (r.translated (1.0f, 2.0f));
+        g.setColour (colours::tape);
+        g.fillRect (r);
+        g.setColour (juce::Colours::black.withAlpha (0.06f));
+        for (float xx = r.getX(); xx < r.getRight(); xx += 3.0f)
+            g.drawVerticalLine (juce::roundToInt (xx), r.getY(), r.getBottom());
+
+        // Small arrow on the right.
+        juce::Path arrow;
+        const float ax = r.getRight() - 14.0f, ay = r.getCentreY();
+        arrow.addTriangle (ax - 4.0f, ay - 2.0f, ax + 4.0f, ay - 2.0f, ax, ay + 3.0f);
+        g.setColour (colours::marker.withAlpha (0.7f));
+        g.fillPath (arrow);
+    }
+
+    void positionComboBoxText (juce::ComboBox& box, juce::Label& label) override
+    {
+        label.setBounds (8, 1, box.getWidth() - 28, box.getHeight() - 2);
+        label.setFont (juce::FontOptions (static_cast<float> (box.getHeight()) * 0.55f, juce::Font::bold | juce::Font::italic));
+        label.setColour (juce::Label::textColourId, colours::marker);
     }
 
     juce::Label* createSliderTextBox (juce::Slider& slider) override

@@ -34,4 +34,45 @@ inline float timeToCoeff (float timeMs, double sampleRate) noexcept
     return static_cast<float> (std::exp (-1.0 / (static_cast<double> (timeMs) * 0.001 * sampleRate)));
 }
 
+/** One-pole parameter smoother. Snaps to the target once it is within 1e-5, so
+    crossfade weights reach exactly 0 and 1. */
+class Smoother
+{
+public:
+    void prepare (double sampleRate, float timeMs) noexcept { coeff = timeToCoeff (timeMs, sampleRate); }
+
+    void setTarget (float newTarget) noexcept
+    {
+        target = newTarget;
+        smoothing = std::abs (current - target) >= 1.0e-5f;
+        if (! smoothing)
+            current = target;
+    }
+
+    void snapToTarget() noexcept { current = target; smoothing = false; }
+    void setCurrentAndTarget (float value) noexcept { current = target = value; smoothing = false; }
+
+    float next() noexcept
+    {
+        if (smoothing)
+        {
+            current = target + coeff * (current - target);
+            if (std::abs (current - target) < 1.0e-5f)
+            {
+                current = target;
+                smoothing = false;
+            }
+        }
+        return current;
+    }
+
+    float getCurrent() const noexcept { return current; }
+    float getTarget() const noexcept { return target; }
+    bool isSmoothing() const noexcept { return smoothing; }
+
+private:
+    float coeff = 0.0f, current = 0.0f, target = 0.0f;
+    bool smoothing = false;
+};
+
 } // namespace analog::dsp

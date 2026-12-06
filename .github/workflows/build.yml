@@ -95,7 +95,9 @@ jobs:
         run: xvfb-run -a ctest --test-dir build --output-on-failure
 
       - name: GUI snapshot
-        run: xvfb-run -a ./build/tests/plugin/BusCompTests --snapshot buscomp.png
+        run: |
+          xvfb-run -a ./build/tests/plugin/BusCompTests --snapshot buscomp.png
+          xvfb-run -a ./build/tests/plugin/FlowVocalStripTests --snapshot flowvocalstrip.png
 
       - uses: actions/upload-artifact@v6
         with:
