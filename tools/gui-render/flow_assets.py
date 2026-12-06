@@ -661,6 +661,8 @@ def render_panel(samples):
             plate_logo(to_world(title_end + 32, 33), 0.13, mat_paint_ice)
         elif THEME.get("logo") == "ceiling":
             ceiling_logo(to_world(title_end + 34, 33), 0.15, mat_paint_ice)
+        elif THEME.get("logo") == "reel":
+            reel_logo(to_world(title_end + 30, 31), 0.11, mat_paint_ice)
         text(THEME["tagline"], (*to_world(BASE_W - 26, 33), 0.001), 0.105, mat_paint, align="RIGHT")
     elif THEME:
         title = text(THEME["title"], (*to_world(24, 33), 0.001), 0.36, mat_paint, align="LEFT")
@@ -826,6 +828,38 @@ def ceiling_logo(centre, half_width, mat):
         y = limit * math.tanh(raw / limit)
         pts.append((x, cy - 0.006 + y))
     stroke(pts, 0.0065)
+
+
+def reel_logo(centre, radius, mat):
+    """One open tape reel, its tape running off over a playback head: the mark of the
+    tape machine (ReelDrive)."""
+    cx, cy = centre
+    def stroke(points, depth):
+        curve = bpy.data.curves.new("mark", type="CURVE")
+        curve.dimensions = "3D"
+        curve.bevel_depth = depth
+        curve.bevel_resolution = 2
+        spline = curve.splines.new("POLY")
+        spline.points.add(len(points) - 1)
+        for i, (px_, py_) in enumerate(points):
+            spline.points[i].co = (px_, py_, 0.002, 1)
+        obj = bpy.data.objects.new("mark", curve)
+        obj.scale = (1, 1, 0.15)
+        obj.data.materials.append(mat)
+        bpy.context.collection.objects.link(obj)
+    def circle(r, x=cx, y=cy, a0=0, a1=361, step=6):
+        return [(x + r * math.cos(math.radians(a)), y + r * math.sin(math.radians(a))) for a in range(a0, a1, step)]
+    stroke(circle(radius), 0.0085)              # flange
+    stroke(circle(radius * 0.62), 0.005)        # the wound tape pack
+    stroke(circle(radius * 0.16), 0.006)        # hub
+    for a in (90, 210, 330):                    # three windows in the flange, as spokes
+        stroke([(cx + radius * 0.24 * math.cos(math.radians(a)), cy + radius * 0.24 * math.sin(math.radians(a))),
+                (cx + radius * 0.56 * math.cos(math.radians(a)), cy + radius * 0.56 * math.sin(math.radians(a)))], 0.006)
+    # Tape leaves the pack at the bottom and runs right, over a rounded head.
+    head_x, head_y = cx + radius * 2.1, cy - radius * 0.62
+    stroke([(cx, cy - radius * 0.62), (head_x, head_y + 0.006), (head_x + radius * 0.55, head_y + radius * 0.22)], 0.0055)
+    stroke(circle(radius * 0.25, head_x, head_y - radius * 0.25, 0, 181, 10), 0.0075)
+    stroke([(head_x - radius * 0.25, head_y - radius * 0.25), (head_x + radius * 0.25, head_y - radius * 0.25)], 0.0075)
 
 
 def wave_logo(origin, width, amplitude, mat, strands=3):
