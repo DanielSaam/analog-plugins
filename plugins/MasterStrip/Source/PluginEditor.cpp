@@ -246,9 +246,10 @@ juce::Rectangle<int> MasterStripEditor::scaled (juce::Rectangle<int> b) const
              px (static_cast<float> (b.getWidth())), px (static_cast<float> (b.getHeight())) };
 }
 
-void MasterStripEditor::placeKnob (Knob& knob, juce::Rectangle<int> cell, int maxKnobWidth)
+void MasterStripEditor::placeKnob (Knob& knob, juce::Rectangle<int> cell, int maxKnobWidth, int legendGap)
 {
     knob.label.setBounds (cell.removeFromTop (px (14.0f)));
+    cell.removeFromTop (px (static_cast<float> (legendGap)));
     knob.slider.setTextBoxStyle (juce::Slider::TextBoxBelow, false, px (76.0f), px (16.0f));
     knob.slider.setBounds (cell.withSizeKeepingCentre (juce::jmin (cell.getWidth(), px (static_cast<float> (maxKnobWidth))), cell.getHeight()));
 }
@@ -287,14 +288,18 @@ void MasterStripEditor::resized()
         auto meterCell = body.removeFromLeft (px (190.0f));
         compMeter.setBounds (meterCell.withSizeKeepingCentre (meterCell.getWidth() - px (24.0f), px (112.0f)).translated (0, -px (6.0f)));
         placeKnob (threshold, body.removeFromLeft (px (128.0f)), 124);
+        // The small knobs leave room above them for the top tick and step legends,
+        // so the scale never runs into the knob's name.
         auto top = body.removeFromTop (body.getHeight() / 2);
+        body.removeFromTop (px (4.0f));
         const int w = body.getWidth() / 3;
-        placeKnob (ratio, top.removeFromLeft (w), 74);
-        placeKnob (attack, top.removeFromLeft (w), 74);
-        placeKnob (release, top, 74);
-        placeKnob (makeup, body.removeFromLeft (w), 74);
-        placeKnob (scHpf, body.removeFromLeft (w), 74);
-        placeKnob (compMix, body, 74);
+        constexpr int gap = 12;
+        placeKnob (ratio, top.removeFromLeft (w), 74, gap);
+        placeKnob (attack, top.removeFromLeft (w), 74, gap);
+        placeKnob (release, top, 74, gap);
+        placeKnob (makeup, body.removeFromLeft (w), 74, gap);
+        placeKnob (scHpf, body.removeFromLeft (w), 74, gap);
+        placeKnob (compMix, body, 74, gap);
         compOn.button.setBounds (titleButton (compArea, 8, 40));
     }
 
