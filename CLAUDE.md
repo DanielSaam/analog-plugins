@@ -20,4 +20,8 @@
   in its editor's `describeLayout()`. Re-render: `BusCompTests --dump-layout /tmp/bus-layout.json`, then
   `blender -b -P tools/gui-render/flow_assets.py -- /tmp/bus-layout.json plugins/BusComp/Assets`
   (panel + its amber hero knob; the other knob strips and the font come from plugins/FlowVocalStrip/Assets).
+- EchoDeck uses the same look in racing green/brass with the Flow mark in the header (theme "brand": "flow").
+  Re-render: `EchoDeckTests --dump-layout /tmp/echo-layout.json`, then
+  `blender -b -P tools/gui-render/flow_assets.py -- /tmp/echo-layout.json plugins/EchoDeck/Assets`
+  (panel, brass hero knob, switches; other knob strips and the font come from plugins/FlowVocalStrip/Assets).
 - FlowVocalStrip presets are loudness-matched by a test; re-tune gains when changing DSP or presets.

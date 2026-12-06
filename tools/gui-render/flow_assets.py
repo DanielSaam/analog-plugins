@@ -21,7 +21,8 @@ The layout comes from the editor itself, so panel and controls line up:
 `what` is all (default), panel, knobs, buttons or fader.
 
 Other plugins of the same design family (e.g. BusComp) export a "theme" in their
-layout: panel and plate colour, the print accent, the header text and extra knob
+layout: panel and plate colour, the print accent, the header text (with
+"brand": "flow" the header starts with the Flow mark, as on FlowVocalStrip) and extra knob
 styles (such as a hero knob with a skirt in the panel's accent). Without one,
 the Flow blue theme is used. For those, `what` = all renders only their own knob
 styles; the shared ones come from plugins/FlowVocalStrip/Assets. Knobs alone take the
@@ -256,14 +257,18 @@ def satin(name, colour, roughness=0.45, metallic=0.0, coat=0.0, wear_image=None)
     return mat
 
 
-def lamp_material(name, lit, colour=(0.20, 0.55, 1.0, 1)):
+def lamp_material(name, lit, colour=(0.20, 0.55, 1.0, 1), themed=False):
+    """A lens lamp. The Flow lamp is ice blue; themed lamps glow in the theme accent."""
     mat, _, _, bsdf = node_material(name)
     bsdf.inputs["Roughness"].default_value = 0.18
     bsdf.inputs["Coat Weight"].default_value = 1.0
     if lit:
         bsdf.inputs["Base Color"].default_value = colour
-        bsdf.inputs["Emission Color"].default_value = (colour[0] * 0.5, colour[1] * 0.8, colour[2], 1)
+        emission = colour if themed else (colour[0] * 0.5, colour[1] * 0.8, colour[2], 1)
+        bsdf.inputs["Emission Color"].default_value = emission
         bsdf.inputs["Emission Strength"].default_value = 2.2
+    elif themed:
+        bsdf.inputs["Base Color"].default_value = (0.03 + colour[0] * 0.04, 0.03 + colour[1] * 0.04, 0.03 + colour[2] * 0.04, 1)
     else:
         bsdf.inputs["Base Color"].default_value = (0.05, 0.08, 0.11, 1)
     return mat
@@ -640,12 +645,26 @@ def render_panel(samples):
             screw(to_world(cx, yy), 0.028, mat_steel, mat_slot, 35 + yy % 60, z=plate_top + 0.02)
 
     # Header: maker's mark, model, and the line on the right.
-    if THEME:
+    if THEME and THEME.get("brand") == "flow":
+        # The Flow maker's mark first, as on FlowVocalStrip, then the product name and its own mark.
+        text("FLOW", (*to_world(24, 33), 0.001), 0.36, mat_paint, align="LEFT")
+        wave_logo(to_world(128, 28), 0.95, 0.045, mat_paint_ice)
+        title = text(THEME["title"], (*to_world(240, 33), 0.001), 0.15, mat_paint_ice, align="LEFT")
+        bpy.context.view_layer.update()
+        title_end = 240 + title.dimensions.x / PX
+        if THEME.get("logo") == "reels":
+            reels_logo(to_world(title_end + 30, 31), 0.07, mat_paint_ice)
+        elif THEME.get("logo") == "needle":
+            needle_logo(to_world(title_end + 26, 33), 0.12, mat_paint_ice)
+        text(THEME["tagline"], (*to_world(BASE_W - 26, 33), 0.001), 0.105, mat_paint, align="RIGHT")
+    elif THEME:
         title = text(THEME["title"], (*to_world(24, 33), 0.001), 0.36, mat_paint, align="LEFT")
         bpy.context.view_layer.update()
         title_end = 24 + title.dimensions.x / PX
         if THEME.get("logo") == "needle":
             needle_logo(to_world(title_end + 34, 33), 0.17, mat_paint_ice)
+        elif THEME.get("logo") == "reels":
+            reels_logo(to_world(title_end + 34, 30), 0.105, mat_paint_ice)
         if THEME.get("model"):
             text(THEME["model"], (*to_world(title_end + 64, 33), 0.001), 0.15, mat_paint_ice, align="LEFT")
         text(THEME["tagline"], (*to_world(BASE_W - 26, 33), 0.001), 0.105, mat_paint, align="RIGHT")
@@ -694,6 +713,34 @@ def needle_logo(centre, radius, mat):
                 (pivot[0] + r1 * math.cos(math.radians(a)), pivot[1] + r1 * math.sin(math.radians(a)))], 0.006)
     a = math.radians(118)
     stroke([pivot, (pivot[0] + radius * 1.05 * math.cos(a), pivot[1] + radius * 1.05 * math.sin(a))], 0.008)
+
+
+def reels_logo(centre, radius, mat):
+    """Two tape reels and the tape running between them: the mark of the tape echo."""
+    cx, cy = centre
+    def stroke(points, depth):
+        curve = bpy.data.curves.new("mark", type="CURVE")
+        curve.dimensions = "3D"
+        curve.bevel_depth = depth
+        curve.bevel_resolution = 2
+        spline = curve.splines.new("POLY")
+        spline.points.add(len(points) - 1)
+        for i, (px_, py_) in enumerate(points):
+            spline.points[i].co = (px_, py_, 0.002, 1)
+        obj = bpy.data.objects.new("mark", curve)
+        obj.scale = (1, 1, 0.15)
+        obj.data.materials.append(mat)
+        bpy.context.collection.objects.link(obj)
+    gap = radius * 1.25
+    for rx in (cx - gap, cx + gap):
+        ring = [(rx + radius * math.cos(math.radians(a)), cy + radius * math.sin(math.radians(a))) for a in range(0, 361, 6)]
+        stroke(ring, 0.0085)
+        for a in (90, 210, 330):  # hub spokes
+            stroke([(rx + radius * 0.22 * math.cos(math.radians(a)), cy + radius * 0.22 * math.sin(math.radians(a))),
+                    (rx + radius * 0.72 * math.cos(math.radians(a)), cy + radius * 0.72 * math.sin(math.radians(a)))], 0.006)
+    # The tape: off the bottom of both reels, down to the heads between them.
+    head_y = cy - radius * 1.55
+    stroke([(cx - gap, cy - radius), (cx - gap * 0.35, head_y), (cx + gap * 0.35, head_y), (cx + gap, cy - radius)], 0.006)
 
 
 def wave_logo(origin, width, amplitude, mat, strands=3):
@@ -861,7 +908,7 @@ def render_button(w, h, lit, samples):
     reset_scene(size[0], size[1], samples, transparent=True)
 
     mat_gunmetal = satin("gunmetal", GUNMETAL, roughness=0.32, metallic=0.85)
-    mat_lens = lamp_material("lens", lit)
+    mat_lens = lamp_material("lens", lit, ICE, themed=True) if THEME else lamp_material("lens", lit)
     bw, bh = w * PX, h * PX
     box("bezel", (bw, bh, 0.12), (0, 0, 0.06), mat_gunmetal, bevel=0.025)
     box("lens", (bw - 0.07, bh - 0.06, 0.04), (0, 0, 0.13), mat_lens, bevel=0.012)

@@ -12,6 +12,7 @@ blocks, one CI pipeline.
 | --- | --- | --- |
 | [FlowVocalStrip](plugins/FlowVocalStrip) | Console-style vocal channel for rap vocals: preamp, gate/expander, 4-band EQ, FET + opto compressors with parallel mix, de-esser, output fader, soft clipper | first version |
 | [BusComp](plugins/BusComp) | VCA-style stereo bus compressor with stepped attack/release, auto release, sidechain HPF, oversampled output drive and parallel mix | first version |
+| [EchoDeck](plugins/EchoDeck) | Tape echo for vocal throws: tempo sync, tape saturation, wow & flutter, tone, ducking, ping-pong, self-oscillating feedback | first version |
 
 ### FlowVocalStrip
 
@@ -60,13 +61,29 @@ crossfade. The whole chain runs at 4x oversampling (61 samples latency, reported
 - **Makeup** 0…20 dB, **Drive** (VCA-style saturation, 4x oversampled), **Mix** for parallel compression
 - Linked stereo detection, latency reported to the host (61 samples at 4x oversampling)
 
+![EchoDeck](docs/echodeck.png)
+
+### EchoDeck
+
+- **Time** 10 ms…2 s, or **Sync** to the host tempo with **Note** values 1/32…1/1 (triplet and dotted);
+  time changes glide like a tape motor (the pitch bends) instead of clicking
+- **Feedback** 0…110 %: above 100 % the echo swells into self-oscillation, held by a soft limiter;
+  **Ping-Pong** records on the left track and crosses the repeats over
+- **Drive** into the tape (tanh with a little bias, anti-aliased with ADAA, no oversampling latency),
+  **Wow** (~0.55 Hz plus random drift, up to ~0.5 % pitch) and **Flutter** (6.3 / 9.7 Hz, up to ~0.3 %)
+- **Low Cut** / **High Cut** on the playback head: every repeat gets thinner and darker
+- **Duck**: the echoes drop by up to 24 dB while the vocal is loud and bloom in the gaps
+- **Send** (automate it for echo throws: open it on the last word, the repeats ring on after it closes),
+  **Mix** (dry stays at full level up to 50 %), **Output**; tape **VU** shows the record level (0 VU = -18 dBFS)
+- Mono, stereo and mono-in/stereo-out; no latency
+
 ## Getting the plugins (Windows)
 
 Every push builds the plugins on GitHub Actions:
 
 1. Open the **Actions** tab, pick the latest green **Build** run.
 2. Download the artifact **plugins-windows-vst3** and unzip it.
-3. Copy the `.vst3` folders (e.g. `FlowVocalStrip.vst3`, `BusComp.vst3`) to `C:\Program Files\Common Files\VST3\`.
+3. Copy the `.vst3` folders (e.g. `FlowVocalStrip.vst3`, `BusComp.vst3`, `EchoDeck.vst3`) to `C:\Program Files\Common Files\VST3\`.
 4. Rescan plugins in your DAW:
    - **FL Studio**: Options → Manage plugins → Find installed plugins
    - **Ableton Live**: Settings → Plug-Ins → enable "Use VST3 Plug-In System Folders" → Rescan
