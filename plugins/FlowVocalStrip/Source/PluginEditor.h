@@ -6,6 +6,7 @@
 
 #include <analog/gui/LedMeter.h>
 #include <analog/gui/NeedleMeter.h>
+#include <analog/gui/VuMeter.h>
 
 class FlowVocalStripEditor : public juce::AudioProcessorEditor, private juce::Timer
 {
@@ -21,7 +22,7 @@ public:
         which renders the panel to fit it. Call with the editor at its base size. */
     juce::var describeLayout() const;
 
-    static constexpr int baseWidth = 1228;
+    static constexpr int baseWidth = 1318;
     static constexpr int baseHeight = 660;
 
 private:
@@ -100,7 +101,8 @@ private:
     // Output
     juce::Slider fader { juce::Slider::LinearVertical, juce::Slider::TextBoxBelow };
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> faderAttachment;
-    analog::gui::LedMeter outMeter;
+    analog::gui::LedMeter inMeter, outMeter;
+    analog::gui::VuMeter vuMeter;
 
     std::vector<Section> sections;
 

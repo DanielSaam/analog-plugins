@@ -72,6 +72,7 @@ void FlowVocalStripProcessor::prepareToPlay (double sampleRate, int samplesPerBl
     fet.prepare (osRate);
     opto.prepare (osRate);
     deEsser.prepare (osRate);
+    outputVu.prepare (sampleRate);
 
     for (auto* s : { &preMix, &gateMix, &eqMix, &fetMix, &optoMix, &deMix, &clipMix, &parallelMix })
         s->prepare (osRate, moduleFadeMs);
@@ -302,6 +303,14 @@ void FlowVocalStripProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
         }
 
         oversampling->processSamplesDown (block);
+
+        for (int i = 0; i < n; ++i)
+        {
+            float frame[2] {};
+            for (int ch = 0; ch < numChannels; ++ch)
+                frame[ch] = buffer.getSample (ch, start + i);
+            outputVu.processFrame (frame, numChannels);
+        }
     }
 
     float outPeak = 0.0f;
@@ -315,6 +324,7 @@ void FlowVocalStripProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
     storePeak (meters.deEssGr, blockDeGr);
     storePeak (meters.gateGr, blockGateGr);
     storePeak (meters.clipGr, blockClipGr);
+    storePeak (meters.outputVu, outputVu.getLevel());
 }
 
 int FlowVocalStripProcessor::getNumPrograms()
@@ -362,6 +372,7 @@ void FlowVocalStripProcessor::getStateInformation (juce::MemoryBlock& destData)
 {
     auto tree = state.copyState();
     tree.setProperty ("program", currentProgram, nullptr);
+    tree.setProperty ("vuRef", getVuReferenceIndex(), nullptr);
     if (auto xml = tree.createXml())
         copyXmlToBinary (*xml, destData);
 }
@@ -374,6 +385,7 @@ void FlowVocalStripProcessor::setStateInformation (const void* data, int sizeInB
         {
             auto tree = juce::ValueTree::fromXml (*xml);
             currentProgram = tree.getProperty ("program", 0);
+            setVuReferenceIndex (tree.getProperty ("vuRef", 0));
             analog::plugin::replaceStateAndSync (state, tree);
         }
     }

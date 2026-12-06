@@ -31,16 +31,22 @@ crossfade. The whole chain runs at 4x oversampling (61 samples latency, reported
   threshold, **LISTEN** solos the detected band
 - **Parallel**: **DYN MIX** blends FET + opto against their own input (0 % = dynamics out,
   in phase, so no comb filtering)
-- **Output** fader with LED meter, then the **Clipper**: ceiling −12…0 dB and softness
+- **Output** fader with input and output peak LEDs, then the **Clipper**: ceiling −12…0 dB and softness
   (0 % hard, 100 % bends from about 10 dB below the ceiling); the fader drives into it.
   It clips at the 4x rate, so it does not alias; downsampling lets peaks rise up to about
   2 dB over the ceiling on dense, bright material (no hard limit after it, that would alias)
+- **Metering**: gain reduction needles for FET and opto, GR LEDs for de-esser, gate and
+  clipper, peak LEDs for input and output, and a **VU meter** on the output with real VU
+  ballistics (300 ms to 99 %, about 1 % overshoot) and a peak lamp at -1 dBFS. Click the VU
+  face to set 0 VU to -18, -14 or -10 dBFS (saved with the session)
 - **GUI**: the blue *Flow* console look. Panel, knobs (filmstrips, 128 positions each),
   switches and fader cap are rendered in Blender, with wear: fine scratches, polished spots
   where hands grip the knobs and rest on the panel, grime along edges, worn silkscreen.
   Resizable from 60 % to 200 %; legends and scales are drawn sharp at every size.
 - Factory presets: *Rap Lead - Aggressive*, *Rap Lead - Smooth*, *Ad-libs*, *Doubles*, *Hook*,
-  loudness-matched so switching compares sound, not level. They are starting points, set by
+  *Rap Lead - Rapid Fire* (fast, dense verses), *Rap Lead - Parallel Smash*,
+  *Verse - Storytelling*, *Doubles - Tight* (gate cuts the tails of the stack),
+  *Ad-libs - Shout*, *Ad-libs - Phone* (lo-fi band), loudness-matched so switching compares sound, not level. They are starting points, set by
   measurement rather than by ear: adjust to your voice and mic.
 
 ![BusComp](docs/buscomp.png)
@@ -85,10 +91,11 @@ Run the tests with `ctest --test-dir build -C Release --output-on-failure`
 
 ```
 shared/dsp/       plain C++ DSP blocks (no JUCE): TPT/ZDF state variable filter, console EQ,
-                  compressor core, FET and opto compressors, de-esser, preamp, saturation.
+                  compressor core, FET and opto compressors, de-esser, preamp, saturation,
+                  gate, soft clipper, VU ballistics.
                   Unit-tested in tests/.
 shared/gui/       JUCE look and feel (console knobs, lit buttons, fader, tape strip),
-                  needle and LED meters.
+                  needle, VU and LED meters.
 shared/plugin/    JUCE plugin helpers (state restore that keeps every parameter in sync).
 plugins/          one folder per plugin.
 tests/            DSP unit tests (measured: frequency response, GR curves, THD).
