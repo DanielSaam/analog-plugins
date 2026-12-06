@@ -2,6 +2,8 @@
 #include "Parameters.h"
 #include "PluginEditor.h"
 
+#include <analog/plugin/StateRestore.h>
+
 #include <analog/dsp/Math.h>
 
 namespace
@@ -184,7 +186,7 @@ void BusCompProcessor::setStateInformation (const void* data, int sizeInBytes)
 {
     if (auto xml = getXmlFromBinary (data, sizeInBytes))
         if (xml->hasTagName (state.state.getType()))
-            state.replaceState (juce::ValueTree::fromXml (*xml));
+            analog::plugin::replaceStateAndSync (state, juce::ValueTree::fromXml (*xml));
 }
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()

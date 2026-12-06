@@ -27,6 +27,7 @@ target_link_libraries(FlowVocalStrip
     PRIVATE
         analog::dsp
         analog::gui
+        analog::plugin
         juce::juce_audio_utils
         juce::juce_dsp
     PUBLIC

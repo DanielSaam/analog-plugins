@@ -32,6 +32,11 @@ if(ANALOG_BUILD_PLUGINS)
     add_library(analog::gui ALIAS analog_gui)
     target_include_directories(analog_gui INTERFACE shared/gui/include)
 
+    # Plugin helpers (state handling): header-only, uses JUCE.
+    add_library(analog_plugin INTERFACE)
+    add_library(analog::plugin ALIAS analog_plugin)
+    target_include_directories(analog_plugin INTERFACE shared/plugin/include)
+
     add_subdirectory(plugins/BusComp)
     add_subdirectory(plugins/FlowVocalStrip)
 endif()

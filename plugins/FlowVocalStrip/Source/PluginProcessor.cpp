@@ -3,6 +3,8 @@
 #include "PluginEditor.h"
 #include "Presets.h"
 
+#include <analog/plugin/StateRestore.h>
+
 namespace
 {
 constexpr float moduleFadeMs = 15.0f;
@@ -330,7 +332,7 @@ void FlowVocalStripProcessor::setStateInformation (const void* data, int sizeInB
         {
             auto tree = juce::ValueTree::fromXml (*xml);
             currentProgram = tree.getProperty ("program", 0);
-            state.replaceState (tree);
+            analog::plugin::replaceStateAndSync (state, tree);
         }
     }
 }

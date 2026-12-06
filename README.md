@@ -72,15 +72,17 @@ Run the tests with `ctest --test-dir build -C Release --output-on-failure`
 ## Layout
 
 ```
-shared/dsp/   plain C++ DSP blocks (no JUCE): TPT/ZDF state variable filter, console EQ,
-              compressor core, FET and opto compressors, de-esser, preamp, saturation.
-              Unit-tested in tests/.
-shared/gui/   JUCE look and feel (console knobs, lit buttons, fader, tape strip),
-              needle and LED meters.
-plugins/      one folder per plugin.
-tests/        DSP unit tests (measured: frequency response, GR curves, THD).
-tests/plugin/ processor integration tests and a VST3 host smoke test.
-libs/JUCE     JUCE as a git submodule (pinned release tag).
+shared/dsp/       plain C++ DSP blocks (no JUCE): TPT/ZDF state variable filter, console EQ,
+                  compressor core, FET and opto compressors, de-esser, preamp, saturation.
+                  Unit-tested in tests/.
+shared/gui/       JUCE look and feel (console knobs, lit buttons, fader, tape strip),
+                  needle and LED meters.
+shared/plugin/    JUCE plugin helpers (state restore that keeps every parameter in sync).
+plugins/          one folder per plugin.
+tests/            DSP unit tests (measured: frequency response, GR curves, THD).
+tests/plugin/     processor integration tests and a VST3 host smoke test.
+tools/gui-render/ Blender scripts for rendered GUI designs (design samples, later filmstrips).
+libs/JUCE         JUCE as a git submodule (pinned release tag).
 ```
 
 ## Licence
