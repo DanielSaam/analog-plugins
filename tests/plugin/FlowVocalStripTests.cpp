@@ -394,6 +394,29 @@ void runAllTests()
                        "parameter " + withId->paramID + " not restored");
     });
 
+    runTest ("Output VU reads the output RMS, its 0 VU reference is saved with the session", []
+    {
+        auto p = makeProcessor();
+        allModulesOut (*p);
+        p->prepareToPlay (fs, 512);
+        auto audio = sineBuffer (2, 96000, 1000.0, 0.25f);
+        render (*p, audio, 512);
+        const double vuDb = 20.0 * std::log10 (p->getMeters().outputVu.load());
+        const double rmsDb = 20.0 * std::log10 (audio.getRMSLevel (0, 48000, 48000));
+        std::printf ("    VU %.2f dB, output RMS %.2f dB\n", vuDb, rmsDb);
+        check (std::abs (vuDb - rmsDb) < 0.2, "VU must read the RMS of a steady sine");
+
+        check (juce::approximatelyEqual (p->getVuReferenceDb(), -18.0f), "0 VU defaults to -18 dBFS");
+        p->setVuReferenceIndex (2);
+        juce::MemoryBlock blob;
+        p->getStateInformation (blob);
+        auto b = makeProcessor();
+        b->setStateInformation (blob.getData(), static_cast<int> (blob.getSize()));
+        check (b->getVuReferenceIndex() == 2, "VU reference must be restored");
+        b->setVuReferenceIndex (7);
+        check (b->getVuReferenceIndex() == 2, "out-of-range VU reference is clamped");
+    });
+
     runTest ("Restoring a state overrides in-between values a host set (pluginval state restoration)", []
     {
         auto p = makeProcessor();

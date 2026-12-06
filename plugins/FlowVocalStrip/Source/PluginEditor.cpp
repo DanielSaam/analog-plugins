@@ -20,7 +20,7 @@ const juce::Rectangle<int> deEssArea { 506, 458, 206, 188 };
 const juce::Rectangle<int> gateArea { 720, 458, 242, 188 };
 const juce::Rectangle<int> parallelArea { 970, 70, 120, 196 };
 const juce::Rectangle<int> clipArea { 970, 274, 120, 372 };
-const juce::Rectangle<int> outputArea { 1098, 70, 116, 576 };
+const juce::Rectangle<int> outputArea { 1098, 70, 206, 576 };
 constexpr int titleHeight = 26;
 } // namespace
 
@@ -32,7 +32,10 @@ FlowVocalStripEditor::FlowVocalStripEditor (FlowVocalStripProcessor& proc)
       optoMeter ([this] { return processor.getMeters().optoGr.load(); }, 20.0f, "OPTO GR dB"),
       deMeter ([this] { return processor.getMeters().deEssGr.load(); }, analog::gui::LedMeter::Mode::gainReduction, true),
       clipMeter ([this] { return processor.getMeters().clipGr.load(); }, analog::gui::LedMeter::Mode::gainReduction, false),
-      outMeter ([this] { return processor.getMeters().outputPeak.load(); }, analog::gui::LedMeter::Mode::level, true)
+      inMeter ([this] { return processor.getMeters().inputPeak.load(); }, analog::gui::LedMeter::Mode::level, true),
+      outMeter ([this] { return processor.getMeters().outputPeak.load(); }, analog::gui::LedMeter::Mode::level, true),
+      vuMeter ([this] { return processor.getMeters().outputVu.load(); }, [this] { return processor.getVuReferenceDb(); },
+               [this] { return processor.getMeters().outputPeak.load(); })
 {
     using namespace flow::params;
     setLookAndFeel (&lookAndFeel);
@@ -44,6 +47,7 @@ FlowVocalStripEditor::FlowVocalStripEditor (FlowVocalStripProcessor& proc)
     deMeter.setStyle (analog::gui::LedMeter::Style::lensLeds (fc::ice));
     gateMeter.setStyle (analog::gui::LedMeter::Style::lensLeds (fc::ice));
     clipMeter.setStyle (analog::gui::LedMeter::Style::lensLeds (c::lampRed));
+    inMeter.setStyle (analog::gui::LedMeter::Style::lensLeds (fc::ice));
     outMeter.setStyle (analog::gui::LedMeter::Style::lensLeds (fc::ice));
 
     // Scribble strip with the presets.
@@ -129,7 +133,17 @@ FlowVocalStripEditor::FlowVocalStripEditor (FlowVocalStripProcessor& proc)
     addAndMakeVisible (fader);
     faderAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (processor.getState(), outGain, fader);
     fader.setDoubleClickReturnValue (true, 0.0);
+    addAndMakeVisible (inMeter);
     addAndMakeVisible (outMeter);
+
+    // VU on the output; a click on the face moves 0 VU between -18, -14 and -10 dBFS.
+    vuMeter.onClick = [this]
+    {
+        const int n = static_cast<int> (FlowVocalStripProcessor::vuReferences.size());
+        processor.setVuReferenceIndex ((processor.getVuReferenceIndex() + 1) % n);
+    };
+    vuMeter.setMouseCursor (juce::MouseCursor::PointingHandCursor);
+    addAndMakeVisible (vuMeter);
 
     sections = { { "PREAMP", preampArea }, { "EQUALISER", eqArea }, { "FET COMPRESSOR", fetArea },
                  { "OPTO LEVELER", optoArea }, { "DE-ESSER", deEssArea }, { "GATE", gateArea },
@@ -218,7 +232,7 @@ void FlowVocalStripEditor::resized()
     const auto titleButton = [&] (juce::Rectangle<int> base, int fromRight, int width)
     { return r ({ base.getRight() - fromRight - width, base.getY() + 4, width, titleHeight - 8 }); };
 
-    presetBox.setBounds (scaled (464, 16, 300, 32));
+    presetBox.setBounds (scaled (509, 16, 300, 32));
 
     // Preamp: four knobs and the IN / phase buttons.
     {
@@ -345,14 +359,21 @@ void FlowVocalStripEditor::resized()
         placeKnob (clipSoft, body);
     }
 
-    // Output: fader with scale and LED ladder.
+    // Output: VU meter at the height of the compressor meters, then input ladder,
+    // fader with its scale, and output ladder.
     {
         auto body = bodyOf (outputArea);
-        auto meter = body.removeFromRight (px (16.0f));
+        vuMeter.setBounds (body.removeFromTop (px (118.0f)));
+        body.removeFromTop (px (14.0f));
+        body.reduce (px (10.0f), 0);
+        auto inStrip = body.removeFromLeft (px (16.0f));
+        auto outStrip = body.removeFromRight (px (16.0f));
+        body.reduce (px (12.0f), 0);
         body.removeFromLeft (px (26.0f)); // room for the dB scale
         fader.setTextBoxStyle (juce::Slider::TextBoxBelow, false, px (64.0f), px (18.0f));
         fader.setBounds (body.reduced (0, px (6.0f)));
-        outMeter.setBounds (meter.reduced (0, px (20.0f)).withTrimmedBottom (px (24.0f)));
+        for (auto* m : { &inMeter, &outMeter })
+            m->setBounds ((m == &inMeter ? inStrip : outStrip).withTrimmedTop (px (20.0f)).withTrimmedBottom (px (30.0f)));
     }
 
     // Base sizes let the look and feel pick the matching pre-rendered switch and scale it.
@@ -495,6 +516,9 @@ void FlowVocalStripEditor::drawLegends (juce::Graphics& g, float s) const
     for (const auto* meter : { &deMeter, &gateMeter })
         g.drawText ("GR", meter->getBounds().toFloat().withY (static_cast<float> (meter->getY()) - 16.0f * s).withHeight (14.0f * s).expanded (8.0f * s, 0.0f),
                     juce::Justification::centred);
+    for (const auto& [meter, text] : { std::pair { &inMeter, "IN" }, std::pair { &outMeter, "OUT" } })
+        g.drawText (text, meter->getBounds().toFloat().withY (static_cast<float> (meter->getY()) - 16.0f * s).withHeight (14.0f * s).expanded (10.0f * s, 0.0f),
+                    juce::Justification::centred);
     g.drawText ("CLIP", clipMeter.getBounds().toFloat().translated (0.0f, -16.0f * s).withHeight (14.0f * s), juce::Justification::centred);
 
     // Ends of the parallel mix scale.
@@ -620,9 +644,11 @@ juce::var FlowVocalStripEditor::describeLayout() const
     root->setProperty ("buttons", buttonList);
     root->setProperty ("buttonMargin", flow::gui::FlowLookAndFeel::buttonMargin);
 
-    root->setProperty ("needleMeters", juce::Array<juce::var> { rectVar (fetMeter.getBounds()), rectVar (optoMeter.getBounds()) });
+    root->setProperty ("needleMeters", juce::Array<juce::var> { rectVar (fetMeter.getBounds()), rectVar (optoMeter.getBounds()),
+                                                                rectVar (vuMeter.getBounds()) });
     root->setProperty ("ledMeters", juce::Array<juce::var> { rectVar (deMeter.getBounds()), rectVar (gateMeter.getBounds()),
-                                                             rectVar (clipMeter.getBounds()), rectVar (outMeter.getBounds()) });
+                                                             rectVar (clipMeter.getBounds()), rectVar (inMeter.getBounds()),
+                                                             rectVar (outMeter.getBounds()) });
 
     auto* f = new juce::DynamicObject();
     f->setProperty ("rect", rectVar (fader.getBounds()));

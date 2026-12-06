@@ -8,10 +8,12 @@
 #include <analog/dsp/OptoCompressor.h>
 #include <analog/dsp/Preamp.h>
 #include <analog/dsp/SoftClipper.h>
+#include <analog/dsp/VuBallistics.h>
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_dsp/juce_dsp.h>
 
+#include <array>
 #include <atomic>
 
 /** Console-style vocal channel:
@@ -56,9 +58,17 @@ public:
         std::atomic<float> inputPeak { 0.0f }, outputPeak { 0.0f };
         std::atomic<float> fetGr { 0.0f }, optoGr { 0.0f }, deEssGr { 0.0f };
         std::atomic<float> gateGr { 0.0f }, clipGr { 0.0f };
+        std::atomic<float> outputVu { 0.0f }; // linear, RMS-equivalent reading with VU ballistics
     };
 
     const Meters& getMeters() const noexcept { return meters; }
+
+    /** Where 0 VU sits on the output meter, in dBFS (RMS of a sine). Saved with the session,
+        not a parameter: it changes the meter, not the sound. */
+    static constexpr std::array<float, 3> vuReferences { -18.0f, -14.0f, -10.0f };
+    int getVuReferenceIndex() const noexcept { return vuReference.load(); }
+    float getVuReferenceDb() const noexcept { return vuReferences[static_cast<size_t> (vuReference.load())]; }
+    void setVuReferenceIndex (int i) noexcept { vuReference.store (juce::jlimit (0, static_cast<int> (vuReferences.size()) - 1, i)); }
 
 private:
     void updateSettings();
@@ -94,6 +104,7 @@ private:
     analog::dsp::FetCompressor fet;
     analog::dsp::OptoCompressor opto;
     analog::dsp::DeEsser deEsser;
+    analog::dsp::VuBallistics outputVu; // at the host rate, on the final output
 
     // Module in/out crossfades (click-free bypass) and output gain.
     analog::dsp::Smoother preMix, gateMix, eqMix, fetMix, optoMix, deMix, clipMix, outputGain;
@@ -113,6 +124,7 @@ private:
     // Per-block meter peaks (written by the audio thread).
     float blockFetGr = 0.0f, blockOptoGr = 0.0f, blockDeGr = 0.0f, blockGateGr = 0.0f, blockClipGr = 0.0f;
     Meters meters;
+    std::atomic<int> vuReference { 0 };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (FlowVocalStripProcessor)
 };

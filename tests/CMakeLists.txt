@@ -4,7 +4,8 @@ add_executable(analog_dsp_tests
     CompressorTests.cpp
     SaturationTests.cpp
     GateClipperTests.cpp
-    VocalChainTests.cpp)
+    VocalChainTests.cpp
+    VuBallisticsTests.cpp)
 
 target_link_libraries(analog_dsp_tests PRIVATE analog::dsp)
 
