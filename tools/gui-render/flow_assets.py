@@ -665,6 +665,8 @@ def render_panel(samples):
             reel_logo(to_world(title_end + 30, 31), 0.11, mat_paint_ice)
         elif THEME.get("logo") == "twin":
             twin_logo(to_world(title_end + 34, 31), 0.10, mat_paint_ice)
+        elif THEME.get("logo") == "volt":
+            volt_logo(to_world(title_end + 42, 31), 0.20, mat_paint_ice)
         text(THEME["tagline"], (*to_world(BASE_W - 26, 33), 0.001), 0.105, mat_paint, align="RIGHT")
     elif THEME:
         title = text(THEME["title"], (*to_world(24, 33), 0.001), 0.36, mat_paint, align="LEFT")
@@ -890,6 +892,34 @@ def twin_logo(centre, radius, mat):
     span = radius * 1.5
     stroke([(cx - span / 2 + span * i / (n - 1),
              cy + radius * 0.28 * math.sin(2 * math.pi * i / (n - 1))) for i in range(n)], 0.005)
+
+
+def volt_logo(centre, height, mat):
+    """Two teeth of a sawtooth whose last ramp breaks into a lightning bolt: the mark of the
+    analog synth (SubVolt)."""
+    cx, cy = centre
+    def stroke(points, depth):
+        curve = bpy.data.curves.new("mark", type="CURVE")
+        curve.dimensions = "3D"
+        curve.bevel_depth = depth
+        curve.bevel_resolution = 2
+        spline = curve.splines.new("POLY")
+        spline.points.add(len(points) - 1)
+        for i, (px_, py_) in enumerate(points):
+            spline.points[i].co = (px_, py_, 0.002, 1)
+        obj = bpy.data.objects.new("mark", curve)
+        obj.scale = (1, 1, 0.15)
+        obj.data.materials.append(mat)
+        bpy.context.collection.objects.link(obj)
+    h = height
+    x0 = cx - h * 1.5
+    # Saw: ramp up, drop, ramp up, drop.
+    stroke([(x0, cy - h / 2), (x0 + h * 0.8, cy + h / 2), (x0 + h * 0.8, cy - h / 2),
+            (x0 + h * 1.6, cy + h / 2), (x0 + h * 1.6, cy - h / 2)], 0.0075)
+    # The bolt: down from the top right in a zigzag.
+    bx = x0 + h * 2.15
+    stroke([(bx + h * 0.32, cy + h * 0.62), (bx - h * 0.08, cy + h * 0.02), (bx + h * 0.22, cy + h * 0.02),
+            (bx - h * 0.2, cy - h * 0.62)], 0.0085)
 
 
 def wave_logo(origin, width, amplitude, mat, strands=3):

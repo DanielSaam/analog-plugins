@@ -96,3 +96,15 @@ add_dependencies(HostCheck TwinTrack_VST3)
 add_test(NAME TwinTrack_HostCheck
     COMMAND HostCheck "$<GENEX_EVAL:$<TARGET_PROPERTY:TwinTrack_VST3,JUCE_PLUGIN_ARTEFACT_FILE>>"
             Flow ${PROJECT_VERSION} 8f3f2309)
+
+# SubVolt
+add_executable(SubVoltTests SubVoltTests.cpp)
+target_link_libraries(SubVoltTests PRIVATE SubVolt analog::dsp)
+target_include_directories(SubVoltTests PRIVATE $<TARGET_PROPERTY:SubVolt,INCLUDE_DIRECTORIES>)
+target_compile_definitions(SubVoltTests PRIVATE $<TARGET_PROPERTY:SubVolt,COMPILE_DEFINITIONS>)
+add_test(NAME SubVoltTests COMMAND SubVoltTests)
+
+add_dependencies(HostCheck SubVolt_VST3)
+add_test(NAME SubVolt_HostCheck
+    COMMAND HostCheck "$<GENEX_EVAL:$<TARGET_PROPERTY:SubVolt_VST3,JUCE_PLUGIN_ARTEFACT_FILE>>"
+            Flow ${PROJECT_VERSION} 8e2a2512)

@@ -9,7 +9,7 @@
 
 # Flow Suite
 
-Analog-style audio plugins (VST3, Windows) for vocals, mix bus and mastering, built with
+Analog-style audio plugins (VST3, Windows) for vocals, mix bus, mastering and beats, built with
 [JUCE](https://juce.com). Rendered console panels with real metering, measured DSP, tested
 with pluginval at the highest strictness. In FL Studio and Ableton Live all plugins appear
 under the maker **Flow**.
@@ -19,7 +19,7 @@ under the maker **Flow**.
 | [![FlowVocalStrip](docs/flowvocalstrip.png)](#flowvocalstrip) | [![BusComp](docs/buscomp.png)](#buscomp) |
 | [![EchoDeck](docs/echodeck.png)](#echodeck) | [![WaterVerb](docs/waterverb.png)](#waterverb) |
 | [![MasterStrip](docs/masterstrip.png)](#masterstrip) | [![ReelDrive](docs/reeldrive.png)](#reeldrive) |
-| [![TwinTrack](docs/twintrack.png)](#twintrack) | |
+| [![TwinTrack](docs/twintrack.png)](#twintrack) | [![SubVolt](docs/subvolt.png)](#subvolt) |
 
 ## Plugins
 
@@ -32,6 +32,7 @@ under the maker **Flow**.
 | [MasterStrip](plugins/MasterStrip) | Mastering strip for the end of the chain: input and tape, passive-style program EQ (L/R, mid or side), glue compressor, width and mono bass, true-peak limiter with clipper, LUFS / true-peak / correlation metering | 1.0 |
 | [ReelDrive](plugins/ReelDrive) | Tape machine for buses, drums, 808s and vocals: input drive, bias, three tape speeds with head bump and gap loss, auto gain, mix, two VU meters | 1.0 |
 | [TwinTrack](plugins/TwinTrack) | Vocal doubler for rap hooks, doubles and ad-libs: 2 or 4 artificial double-tracks with micro detune, timing offset and analog drift, stereo width, low/high cut on the doubles, mono check, presets | 1.0 |
+| [SubVolt](plugins/SubVolt) | Analog-style synth (instrument) for rap beats: 2 oscillators + sub + noise, ladder filter with drive, two envelopes, 808 punch, mono with legato glide or 8-voice poly, tempo-synced LFO, drift, tape, chorus, tape echo, presets | 1.0 |
 
 ### FlowVocalStrip
 
@@ -200,6 +201,39 @@ No latency: the lead passes untouched, only the doubles are delayed.
 - Presets: Tight Double, Wide Hook, Ad-Lib Spread, Stack Chorus, Subtle Width, Doubles Only
 - Mono, stereo, and mono in / stereo out (a mono vocal track comes out wide)
 
+![SubVolt](docs/subvolt.png)
+
+### SubVolt
+
+An instrument (VST3 synth: load it as a generator in FL Studio, on a MIDI track in Ableton).
+Signal flow: **OSC 1 + OSC 2 + SUB + NOISE → ladder filter → amp → tape** (all at 2x oversampling, 3 samples latency, reported
+to the host) **→ chorus → tape echo → output**.
+
+- **OSC 1 / OSC 2**: saw, square, triangle, sine (saw and square band-limited with PolyBLEP: aliasing in the audio band
+  measured below −50 dB), octave ±2; OSC 2 also semitone ±12 and detune ±50 cents, both with a level
+- **SUB** one octave below OSC 1 (sine or square) and **NOISE**
+- **VOICE**: **POLY** (8 voices; the same note reuses its voice, then free voices, then the quietest released one, then the
+  oldest) or **MONO** (last-note priority; notes held underneath come back). **Glide** 0…2 s: in mono only between
+  overlapping notes (legato, no new attack), the way 808 slides are played; in poly from the last note. **Bend** range 1…24
+  semitones (12 for 808 slides by pitch bend), **Vel > Filter** (soft notes up to 3 octaves darker), **Vel > Amp**
+- **FILTER**: 4-pole transistor-ladder lowpass (24 dB/oct, −12 dB at the cutoff, measured), resonance up to clean
+  self-oscillation, half of the bass that resonance takes is given back so 808s stay heavy. **Drive** 0…+24 dB into the
+  ladder's saturation, **Key Track** 0…100 %
+- **FILTER ENVELOPE** with **Amount** ±6 octaves and **> Pitch** 0…24 semitones: the 808 punch, a pitch drop into the note
+- **AMP ENVELOPE**: ADSR. Both envelopes are RC-shaped like analog ones (attack reaches full level at the set time, decay and
+  release fall to 1 % in theirs) and restart from where they are, so retriggering never clicks
+- **LFO**: sine, triangle, saw, square, sample & hold, 0.05…20 Hz or **SYNC** to the host tempo (1/32 … 4 bars, triplets and
+  dotted; locked to the song position while the host plays), to **pitch** (vibrato) and **filter**. The mod wheel adds vibrato
+- **CHARACTER**: **Drift** (each voice's oscillators and filter wander slowly, a few cents, and every voice has its own small
+  tuning offset; 0 % is exactly in tune), **Tape** (ReelDrive's tape curve, 2x oversampled), **Chorus** (two swept delays,
+  wide, keeps its level in mono)
+- **TAPE ECHO**: EchoDeck's tape delay, ping-pong, tempo synced (1/16 … 1/2, triplets and dotted), with feedback, wow and flutter
+- **OUTPUT** with a VU meter (0 VU = −18 dBFS, peak lamp at −1 dBFS)
+- MIDI: velocity, pitch bend, mod wheel, sustain pedal, all notes off
+- Presets: *808 Glide*, *808 Distorted*, *Dark Pad*, *Pluck*, *Bell Lead*, *Mono Lead*, *Sub Bass*, *Reese Bass*, *Brass Stab*,
+  *Dusty Keys*, *Night Strings*; level-matched by a test, so switching compares sound, not level
+- GUI: the Flow console look in olive with signal orange, resizable 60…200 %
+
 ## Download and install (Windows)
 
 1. Open the [latest release](../../releases/latest) and download `FlowSuite-<version>-Windows-VST3.zip`.
@@ -249,7 +283,8 @@ Run the tests with `ctest --test-dir build -C Release --output-on-failure`
 shared/dsp/       plain C++ DSP blocks (no JUCE): TPT/ZDF state variable filter, console EQ,
                   compressor core, FET and opto compressors, de-esser, preamp, saturation,
                   gate, soft clipper, VU ballistics, tape machine (saturation with emphasis,
-                  head bump, gap loss).
+                  head bump, gap loss), synth voice and engine (PolyBLEP oscillators, ladder
+                  filter, analog envelopes, LFO, chorus).
                   Unit-tested in tests/.
 shared/gui/       JUCE look and feel (console knobs, lit buttons, fader, tape strip),
                   needle, VU and LED meters.

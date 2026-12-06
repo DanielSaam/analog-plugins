@@ -58,7 +58,9 @@ int main (int argc, char** argv)
     if (instance == nullptr)
         return fail (("could not instantiate: " + error).toRawUTF8());
 
-    instance->setPlayConfigDetails (2, 2, fs, blockSize);
+    // An instrument (SubVolt) has no audio input: it gets a held note instead.
+    const bool instrument = desc.isInstrument;
+    instance->setPlayConfigDetails (instrument ? 0 : 2, 2, fs, blockSize);
     instance->prepareToPlay (fs, blockSize);
     std::printf ("parameters: %d, latency: %d samples\n", instance->getParameters().size(), instance->getLatencySamples());
 
@@ -74,6 +76,9 @@ int main (int argc, char** argv)
                 buffer.setSample (ch, i, 0.8f * std::sin (2.0f * juce::MathConstants<float>::pi * 220.0f
                                                           * static_cast<float> (block * blockSize + i) / static_cast<float> (fs)));
 
+        midi.clear();
+        if (instrument && block == 0)
+            midi.addEvent (juce::MidiMessage::noteOn (1, 48, 0.9f), 0);
         instance->processBlock (buffer, midi);
 
         for (int ch = 0; ch < 2; ++ch)
