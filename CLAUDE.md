@@ -40,6 +40,10 @@
   hero knob "rose_twin"). Re-render: `TwinTrackTests --dump-layout /tmp/twin-layout.json`, then
   `blender -b -P tools/gui-render/flow_assets.py -- /tmp/twin-layout.json plugins/TwinTrack/Assets`
   (panel, hero knob, switches; the rest comes from plugins/FlowVocalStrip/Assets).
+- SubVolt (analog synth, the suite's instrument, header "SUBVOLT") uses the same look in olive/signal orange (theme block in its
+  editor, logo "volt", hero knob "orange_volt"). Re-render: `SubVoltTests --dump-layout /tmp/subvolt-layout.json`, then
+  `blender -b -P tools/gui-render/flow_assets.py -- /tmp/subvolt-layout.json plugins/SubVolt/Assets`
+  (panel, hero knob, switches; the rest comes from plugins/FlowVocalStrip/Assets). Its presets are level-matched by a test.
 - Every plugin carries the Flow maker's mark (FLOW + wave logo, theme `"brand": "flow"`) with its product name; `"logo"` is the product's own mark.
 - FlowVocalStrip presets are loudness-matched by a test; re-tune gains when changing DSP or presets.
 - All plugins ship together as "Flow Suite": maker name "Flow" and the suite version are set once in the top-level

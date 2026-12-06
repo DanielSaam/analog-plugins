@@ -56,6 +56,7 @@ if(ANALOG_BUILD_PLUGINS)
     add_subdirectory(plugins/MasterStrip)
     add_subdirectory(plugins/ReelDrive)
     add_subdirectory(plugins/TwinTrack)
+    add_subdirectory(plugins/SubVolt)
 endif()
 
 if(ANALOG_BUILD_TESTS)

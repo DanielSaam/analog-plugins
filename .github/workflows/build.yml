@@ -103,6 +103,7 @@ jobs:
           xvfb-run -a ./build/tests/plugin/MasterStripTests --snapshot masterstrip.png
           xvfb-run -a ./build/tests/plugin/ReelDriveTests --snapshot reeldrive.png
           xvfb-run -a ./build/tests/plugin/TwinTrackTests --snapshot twintrack.png
+          xvfb-run -a ./build/tests/plugin/SubVoltTests --snapshot subvolt.png
 
       - uses: actions/upload-artifact@v6
         with:
