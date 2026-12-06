@@ -18,7 +18,13 @@ The layout comes from the editor itself, so panel and controls line up:
     xvfb-run -a ./build/tests/plugin/FlowVocalStripTests --dump-layout /tmp/flow-layout.json
     blender -b -P tools/gui-render/flow_assets.py -- /tmp/flow-layout.json plugins/FlowVocalStrip/Assets [what] [samples]
 
-`what` is all (default), panel, knobs, buttons or fader. Knobs alone take the
+`what` is all (default), panel, knobs, buttons or fader.
+
+Other plugins of the same design family (e.g. BusComp) export a "theme" in their
+layout: panel and plate colour, the print accent, the header text and extra knob
+styles (such as a hero knob with a skirt in the panel's accent). Without one,
+the Flow blue theme is used. For those, `what` = all renders only their own knob
+styles; the shared ones come from plugins/FlowVocalStrip/Assets. Knobs alone take the
 longest (8 styles x 128 frames). Rebuild the plugin afterwards: the images are
 embedded with juce_add_binary_data.
 """
@@ -57,6 +63,13 @@ ICE = (0.30, 0.72, 1.00, 1)              # lamps, logo accent
 PAINT = (0.80, 0.82, 0.85, 1)            # silkscreen
 GUNMETAL = (0.045, 0.048, 0.055, 1)
 BARE_ALU = (0.62, 0.64, 0.68, 1)         # aluminium where the anodising is scratched through
+
+# A plugin's own colour within the design family (see the docstring).
+THEME = L.get("theme")
+if THEME:
+    NAVY = tuple(THEME["panel"]) + (1,)
+    NAVY_DEEP = tuple(THEME["plate"]) + (1,)
+    ICE = tuple(THEME["accent"]) + (1,)
 
 # ---------------------------------------------------------------- scene helpers
 
@@ -494,9 +507,10 @@ def make_wear_maps(scale=2):
         dg.rectangle((x0 - 2 * scale, y0 - 2 * scale, x1 + 2 * scale, y1 + 2 * scale), outline=150, width=2 * scale)
 
     # The fader: the slot surround is polished by fingers along its travel.
-    fx, fy, fw, fh = L["fader"]["rect"]
-    cxf = (fx + fw / 2) * scale
-    dr.rectangle((cxf - 26 * scale, L["fader"]["top"] * scale, cxf + 26 * scale, L["fader"]["bottom"] * scale), fill=70)
+    if "fader" in L:
+        fx, fy, fw, fh = L["fader"]["rect"]
+        cxf = (fx + fw / 2) * scale
+        dr.rectangle((cxf - 26 * scale, L["fader"]["top"] * scale, cxf + 26 * scale, L["fader"]["bottom"] * scale), fill=70)
 
     # Palm rest: the bottom of the panel, where wrists rest when riding the EQ and de-esser.
     for i in range(40):
@@ -613,22 +627,33 @@ def render_panel(samples):
         box("led_window", (ix1 - ix0, iy0 - iy1, 0.01), ((ix0 + ix1) / 2, (iy0 + iy1) / 2, plate_top), mat_window)
 
     # Fader slot with its escutcheon plate.
-    fd = L["fader"]
-    fx, fy, fw, fh = fd["rect"]
-    cx = fx + fw / 2
-    top, bottom = fd["top"] - 14, fd["bottom"] + 14
-    (ex0, ey0), (ex1, ey1) = to_world(cx - 13, top - 6), to_world(cx + 13, bottom + 6)
-    (sx0, sy0), (sx1, sy1) = to_world(cx - 3, top), to_world(cx + 3, bottom)
-    frame_box("escutcheon", (ex0, ey1, ex1, ey0), (sx0, sy1, sx1, sy0), plate_top, plate_top + 0.02, mat_gunmetal, bevel=0.006)
-    box("slot", (sx1 - sx0, sy0 - sy1, 0.01), ((sx0 + sx1) / 2, (sy0 + sy1) / 2, plate_top), mat_window)
-    for yy in (top - 1, bottom + 1):
-        screw(to_world(cx, yy), 0.028, mat_steel, mat_slot, 35 + yy % 60, z=plate_top + 0.02)
+    if "fader" in L:
+        fd = L["fader"]
+        fx, fy, fw, fh = fd["rect"]
+        cx = fx + fw / 2
+        top, bottom = fd["top"] - 14, fd["bottom"] + 14
+        (ex0, ey0), (ex1, ey1) = to_world(cx - 13, top - 6), to_world(cx + 13, bottom + 6)
+        (sx0, sy0), (sx1, sy1) = to_world(cx - 3, top), to_world(cx + 3, bottom)
+        frame_box("escutcheon", (ex0, ey1, ex1, ey0), (sx0, sy1, sx1, sy0), plate_top, plate_top + 0.02, mat_gunmetal, bevel=0.006)
+        box("slot", (sx1 - sx0, sy0 - sy1, 0.01), ((sx0 + sx1) / 2, (sy0 + sy1) / 2, plate_top), mat_window)
+        for yy in (top - 1, bottom + 1):
+            screw(to_world(cx, yy), 0.028, mat_steel, mat_slot, 35 + yy % 60, z=plate_top + 0.02)
 
     # Header: maker's mark, model, and the line on the right.
-    text("FLOW", (*to_world(24, 33), 0.001), 0.36, mat_paint, align="LEFT")
-    wave_logo(to_world(128, 28), 0.95, 0.045, mat_paint_ice)
-    text("VOCAL STRIP", (*to_world(240, 33), 0.001), 0.15, mat_paint_ice, align="LEFT")
-    text("CONSOLE VOCAL CHANNEL   |   4x OVERSAMPLED", (*to_world(BASE_W - 26, 33), 0.001), 0.105, mat_paint, align="RIGHT")
+    if THEME:
+        title = text(THEME["title"], (*to_world(24, 33), 0.001), 0.36, mat_paint, align="LEFT")
+        bpy.context.view_layer.update()
+        title_end = 24 + title.dimensions.x / PX
+        if THEME.get("logo") == "needle":
+            needle_logo(to_world(title_end + 34, 33), 0.17, mat_paint_ice)
+        if THEME.get("model"):
+            text(THEME["model"], (*to_world(title_end + 64, 33), 0.001), 0.15, mat_paint_ice, align="LEFT")
+        text(THEME["tagline"], (*to_world(BASE_W - 26, 33), 0.001), 0.105, mat_paint, align="RIGHT")
+    else:
+        text("FLOW", (*to_world(24, 33), 0.001), 0.36, mat_paint, align="LEFT")
+        wave_logo(to_world(128, 28), 0.95, 0.045, mat_paint_ice)
+        text("VOCAL STRIP", (*to_world(240, 33), 0.001), 0.15, mat_paint_ice, align="LEFT")
+        text("CONSOLE VOCAL CHANNEL   |   4x OVERSAMPLED", (*to_world(BASE_W - 26, 33), 0.001), 0.105, mat_paint, align="RIGHT")
 
     for i, p in enumerate(screw_positions()):
         screw(to_world(*p), 0.075, mat_steel, mat_slot, (35, 112, 168, 61)[i], burred=i == 2)
@@ -642,6 +667,33 @@ def render_panel(samples):
     if scale != 1:
         img = img.resize((W, H), Image.LANCZOS)
     img.save(os.path.join(OUT_DIR, "panel.jpg"), quality=90, optimize=True, progressive=False)
+
+
+def needle_logo(centre, radius, mat):
+    """A meter arc with a needle: the mark of the bus compressor."""
+    cx, cy = centre
+    def stroke(points, depth):
+        curve = bpy.data.curves.new("mark", type="CURVE")
+        curve.dimensions = "3D"
+        curve.bevel_depth = depth
+        curve.bevel_resolution = 2
+        spline = curve.splines.new("POLY")
+        spline.points.add(len(points) - 1)
+        for i, (px_, py_) in enumerate(points):
+            spline.points[i].co = (px_, py_, 0.002, 1)
+        obj = bpy.data.objects.new("mark", curve)
+        obj.scale = (1, 1, 0.15)
+        obj.data.materials.append(mat)
+        bpy.context.collection.objects.link(obj)
+    pivot = (cx, cy - radius * 0.55)
+    arc = [(pivot[0] + radius * math.cos(math.radians(a)), pivot[1] + radius * math.sin(math.radians(a))) for a in range(35, 146, 3)]
+    stroke(arc, 0.011)
+    for a in (40, 65, 90, 115, 140):
+        r0, r1 = radius * 0.82, radius * 0.95
+        stroke([(pivot[0] + r0 * math.cos(math.radians(a)), pivot[1] + r0 * math.sin(math.radians(a))),
+                (pivot[0] + r1 * math.cos(math.radians(a)), pivot[1] + r1 * math.sin(math.radians(a)))], 0.006)
+    a = math.radians(118)
+    stroke([pivot, (pivot[0] + radius * 1.05 * math.cos(a), pivot[1] + radius * 1.05 * math.sin(a))], 0.008)
 
 
 def wave_logo(origin, width, amplitude, mat, strands=3):
@@ -680,6 +732,10 @@ KNOB_STYLES = {
     "gold_dark": ("dark", "gold", "dark"),
 }
 
+if THEME:
+    for name, st in THEME.get("knobStyles", {}).items():
+        KNOB_STYLES[name] = (tuple(st["skirt"]) + (1,), st["cap"], st["pointer"])
+
 CAP_COLOURS = {
     "alu": (0.80, 0.82, 0.85, 1),
     "ice": (0.04, 0.14, 0.42, 1),
@@ -701,7 +757,8 @@ def render_knob(style, samples):
     size = KNOB_FRAME_PX * 2
     scene = reset_scene(size, size, samples, transparent=True)
 
-    skirt = brushed_metal("skirt", FLOW_BLUE if skirt_kind == "blue" else (0.02, 0.025, 0.035, 1), roughness=0.28, spun=True, edge_wear=0.35)
+    skirt_colour = skirt_kind if isinstance(skirt_kind, tuple) else FLOW_BLUE if skirt_kind == "blue" else (0.02, 0.025, 0.035, 1)
+    skirt = brushed_metal("skirt", skirt_colour, roughness=0.28, spun=True, edge_wear=0.35)
     body = satin("body", (0.012, 0.013, 0.016, 1), roughness=0.42, coat=0.3)
     cap = brushed_metal("cap", CAP_COLOURS[cap_kind], roughness=0.22 if cap_kind == "alu" else 0.26, spun=True)
     pointer = satin("pointer", (0.01, 0.01, 0.012, 1) if pointer_kind == "dark" else (0.92, 0.93, 0.95, 1), roughness=0.5)
@@ -856,7 +913,7 @@ def render_fader(samples):
 os.makedirs(OUT_DIR, exist_ok=True)
 if WHAT in ("all", "panel"):
     render_panel(SAMPLES or 160)
-if WHAT in ("all", "fader"):
+if WHAT in ("all", "fader") and "fader" in L:
     render_fader(SAMPLES or 96)
 if WHAT in ("all", "buttons"):
     sizes = sorted({(b["rect"][2], b["rect"][3]) for b in L["buttons"]})
@@ -864,7 +921,8 @@ if WHAT in ("all", "buttons"):
         for lit in (False, True):
             render_button(w, h, lit, SAMPLES or 96)
 if WHAT == "all" or WHAT == "knobs" or WHAT.startswith("knob:"):
-    styles = WHAT.split(":")[1].split(",") if WHAT.startswith("knob:") else list(KNOB_STYLES)
+    styles = WHAT.split(":")[1].split(",") if WHAT.startswith("knob:") else \
+        list(THEME.get("knobStyles", {})) if THEME else list(KNOB_STYLES)
     for style in styles:
         render_knob(style, SAMPLES or 24)
 print("flow assets written to", OUT_DIR)
